@@ -31,18 +31,55 @@
         th { background: #2c3e50; color: white; }
         tr:hover { background-color: #f8f9fa; }
         /* MODAL STYLES */
-        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
-        .modal-content { background: white; margin: 10% auto; padding: 20px; border-radius: 8px; max-width: 500px; width: 90%; position: relative; }
-        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            overflow-y: auto;
+            padding: 15px 10px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: white;
+            margin: 15px auto;
+            padding: 24px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 95%;
+            position: relative;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; color: #666; }
+        .close-modal:hover { color: #000; }
     </style>
 </head>
 <body class="opacity-0 transition-opacity duration-300" id="body-content">
+
+    <!-- OFFLINE TESTMODUS BANNER -->
+    <div id="demo-banner" class="hidden bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-900 px-4 py-2.5 text-xs font-bold flex flex-wrap justify-between items-center gap-2 shadow-md border-b border-amber-600">
+        <span class="flex items-center gap-2">
+            <span class="text-base">🧪</span>
+            <span><strong>Offline- / Testmodus aktiv:</strong> Du testest das Dashboard ohne Cloud-Login. Alle Funktionen (Reinigungen, Zahlungen, Guthaben) werden lokal in deinem Browser gespeichert.</span>
+        </span>
+        <button onclick="handleLogout()" class="bg-gray-900 hover:bg-gray-800 text-white px-3 py-1 rounded text-xs font-bold transition shadow">
+            Testmodus beenden
+        </button>
+    </div>
 
     <nav class="navbar">
         <button class="nav-btn active" id="nav-form" onclick="zeigeAnsicht('form')">📝 Kosten</button>
         <button class="nav-btn" id="nav-income" onclick="zeigeAnsicht('income')">💰 Einnahmen</button>
         <button class="nav-btn" id="nav-hours" onclick="zeigeAnsicht('hours')">⏰ Stunden</button>
         <button class="nav-btn" id="nav-tasks" onclick="zeigeAnsicht('tasks')">✅ Aufgaben</button>
+        <button class="nav-btn" id="nav-cleaning" onclick="zeigeAnsicht('cleaning')">🧹 Reinigung</button>
         <button class="nav-btn" id="nav-overview" onclick="zeigeAnsicht('overview')">📋 Verlauf</button>
         <button class="nav-btn" id="nav-table" onclick="zeigeAnsicht('table')">📊 Analyse</button>
         <button class="nav-btn text-red-400" onclick="handleLogout()">Logout</button>
@@ -272,6 +309,290 @@
             </div>
         </div>
 
+        <!-- REINIGUNG FORMULAR, BILANZ & LISTEN -->
+        <div id="view-cleaning" class="view">
+            <div class="flex flex-wrap justify-between items-center mb-6 gap-3 border-b pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                        <span>🧹</span> Reinigungsverwaltung & Guthaben
+                    </h2>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Erfassung nach Besucherwechsel (15,00 € / Std.), offene Rechnungen und Guthaben-Bilanz
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openPaymentModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded text-sm shadow transition flex items-center gap-1">
+                        💰 Zahlung / Guthaben erfassen
+                    </button>
+                    <button type="button" onclick="exportCleaningToCSV()" class="bg-gray-700 hover:bg-gray-800 text-white font-bold py-2 px-3 rounded text-sm shadow transition flex items-center gap-1">
+                        📥 CSV Export
+                    </button>
+                    <button type="button" onclick="openSqlModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded text-sm shadow transition flex items-center gap-1" title="Supabase SQL Tabellenschema">
+                        ⚙️ SQL Setup
+                    </button>
+                </div>
+            </div>
+
+            <!-- HINWEIS FALLS TABELLE NUR LOKAL EXISTIERT -->
+            <div id="cleaning-storage-warning" class="hidden mb-6 p-4 bg-amber-50 border-l-4 border-amber-500 rounded text-amber-900 text-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shadow-sm">
+                <div>
+                    <strong class="font-bold">⚠️ Hinweis zur Speicherung:</strong>
+                    <span>Die Supabase-Tabellen <code>reinigungen</code> & <code>reinigung_zahlungen</code> sind noch nicht in deiner Datenbank vorhanden. Einträge werden derzeit sicher im Browser (localStorage) gespeichert.</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="openSqlModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded font-bold text-xs whitespace-nowrap">
+                        SQL-Befehl anzeigen
+                    </button>
+                    <button onclick="syncLocalToSupabase()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded font-bold text-xs whitespace-nowrap">
+                        🔄 Jetzt mit Supabase synchronisieren
+                    </button>
+                </div>
+            </div>
+
+            <!-- BILANZ & SALDO KACHELN -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <!-- 1. Offene Reinigungen -->
+                <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-amber-700 uppercase tracking-wide">Offene Reinigungen</p>
+                            <p id="kpi-cleaning-open" class="text-2xl font-black text-amber-900 mt-1">0.00€</p>
+                        </div>
+                        <span class="text-2xl">⏳</span>
+                    </div>
+                    <p id="kpi-cleaning-open-count" class="text-xs text-amber-800 mt-2 font-medium">0 Reinigungen unbezahlt</p>
+                </div>
+
+                <!-- 2. Bereits bezahlt -->
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-blue-700 uppercase tracking-wide">Bereits Bezahlt</p>
+                            <p id="kpi-cleaning-paid" class="text-2xl font-black text-blue-900 mt-1">0.00€</p>
+                        </div>
+                        <span class="text-2xl">✅</span>
+                    </div>
+                    <p id="kpi-cleaning-paid-count" class="text-xs text-blue-800 mt-2 font-medium">0 Reinigungen beglichen</p>
+                </div>
+
+                <!-- 3. Geleistete Zahlungen -->
+                <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-purple-700 uppercase tracking-wide">Zahlungen gesamt</p>
+                            <p id="kpi-cleaning-payments" class="text-2xl font-black text-purple-900 mt-1">0.00€</p>
+                        </div>
+                        <span class="text-2xl">💸</span>
+                    </div>
+                    <p id="kpi-cleaning-payments-count" class="text-xs text-purple-800 mt-2 font-medium">0 Auszahlungen gebucht</p>
+                </div>
+
+                <!-- 4. Bilanz / Saldo -->
+                <div id="kpi-cleaning-balance-card" class="bg-emerald-50 p-4 rounded-xl border border-emerald-300 shadow-sm transition-all">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p id="kpi-cleaning-balance-title" class="text-xs font-bold text-emerald-700 uppercase tracking-wide">Aktuelle Bilanz</p>
+                            <p id="kpi-cleaning-balance" class="text-2xl font-black text-emerald-900 mt-1">0.00€</p>
+                        </div>
+                        <span id="kpi-cleaning-balance-icon" class="text-2xl">⚖️</span>
+                    </div>
+                    <p id="kpi-cleaning-balance-note" class="text-xs text-emerald-800 mt-2 font-medium">Konto ausgeglichen</p>
+                </div>
+            </div>
+
+            <!-- SCHNELLAUSGLEICH / HINWEISLEISTE BEI GUTHABEN ODER OFFENEN BETRÄGEN -->
+            <div id="cleaning-settle-banner" class="hidden mb-6 p-4 rounded-lg border shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-emerald-50 border-emerald-200 text-emerald-900">
+                <div class="flex items-center gap-3">
+                    <span id="cleaning-settle-icon" class="text-2xl">💡</span>
+                    <div>
+                        <h4 id="cleaning-settle-title" class="font-bold text-sm">Guthaben verfügbar</h4>
+                        <p id="cleaning-settle-desc" class="text-xs text-emerald-800 mt-0.5">Offene Reinigungen können direkt mit dem vorhandenen Guthaben verrechnet werden.</p>
+                    </div>
+                </div>
+                <button id="btn-settle-credit" onclick="settleOpenCleaningsWithCredit()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded shadow transition whitespace-nowrap">
+                    ⚡ Offene Posten mit Guthaben verrechnen
+                </button>
+            </div>
+
+            <!-- FORMULAR: NEUE REINIGUNG ERFASSEN -->
+            <div class="bg-gray-50 border rounded-lg p-5 mb-8 shadow-sm">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="form-title-cleaning" class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <span>➕</span> Neue Reinigung nach Abreise erfassen
+                    </h3>
+                    <span class="text-xs text-gray-500 font-medium">Stundensatz: 15,00 € / Std.</span>
+                </div>
+                <form id="cleaning-form">
+                    <input type="hidden" id="edit-id-cleaning">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Datum der Reinigung <span class="text-red-500">*</span></label>
+                            <input type="date" id="clean-datum" required>
+                        </div>
+                        <div class="full-width">
+                            <label>Ferienwohnung / Objekt <span class="text-red-500">*</span> <span class="text-xs text-gray-500 font-normal">(Mehrfachauswahl möglich)</span></label>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="c-a" name="c-obj" value="Allgemein"><label for="c-a">Allgemein</label>
+                                <input type="checkbox" id="c-h" name="c-obj" value="Haus"><label for="c-h">Haus</label>
+                                <input type="checkbox" id="c-1" name="c-obj" value="App1" checked><label for="c-1">App1</label>
+                                <input type="checkbox" id="c-2" name="c-obj" value="App2"><label for="c-2">App2</label>
+                                <input type="checkbox" id="c-3" name="c-obj" value="App3"><label for="c-3">App3</label>
+                                <input type="checkbox" id="c-4" name="c-obj" value="App4"><label for="c-4">App4</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Dauer (in Stunden) <span class="text-red-500">*</span></label>
+                            <input type="number" id="clean-hours" step="0.25" min="0.25" value="2.0" required oninput="calcCleaningAmount()">
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                <span class="text-xs text-gray-500 mr-1 self-center">Schnellwahl:</span>
+                                <button type="button" onclick="setCleaningHours(1.0)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">1.0h</button>
+                                <button type="button" onclick="setCleaningHours(1.5)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">1.5h</button>
+                                <button type="button" onclick="setCleaningHours(2.0)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">2.0h</button>
+                                <button type="button" onclick="setCleaningHours(2.5)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">2.5h</button>
+                                <button type="button" onclick="setCleaningHours(3.0)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">3.0h</button>
+                                <button type="button" onclick="setCleaningHours(3.5)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">3.5h</button>
+                                <button type="button" onclick="setCleaningHours(4.0)" class="text-xs bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded">4.0h</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Stundensatz & Errechneter Betrag</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <input type="number" id="clean-rate" step="0.5" value="15.00" required oninput="calcCleaningAmount()">
+                                </div>
+                                <div>
+                                    <input type="text" id="clean-amount" readonly class="font-bold bg-gray-200 text-gray-900 cursor-not-allowed text-center" value="30.00 €">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Zahlungsstatus</label>
+                            <select id="clean-status" onchange="toggleCleanPaidDate()">
+                                <option value="offen">🔴 Noch offen (unbezahlt)</option>
+                                <option value="bezahlt">🟢 Bereits bezahlt</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="wrap-clean-paid-date">
+                            <label>Bezahlt am (Datum)</label>
+                            <input type="date" id="clean-paid-date">
+                        </div>
+
+                        <div class="full-width">
+                            <label>Kommentar / Notizen zur Reinigung</label>
+                            <textarea id="clean-comment" rows="2" placeholder="Z.B. Gründliche Reinigung, zusätzliche Bettwäsche gewaschen, Müll entsorgt, etc."></textarea>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" class="submit-btn" id="btn-save-cleaning">Reinigung speichern</button>
+                        <button type="button" onclick="cancelEdit('cleaning')" id="btn-cancel-cleaning" class="hidden bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded transition">Abbrechen</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TABELLEN-SECTION: REINIGUNGEN -->
+            <div class="mb-10">
+                <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
+                    <h3 class="font-bold text-lg text-gray-800">📋 Liste aller Reinigungen</h3>
+                    
+                    <!-- Quick-Filter Tabs -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-gray-500">Filter:</span>
+                        <div class="inline-flex rounded-md shadow-sm" role="group">
+                            <button type="button" onclick="setCleaningFilter('alle')" id="filter-btn-alle" class="px-3 py-1 text-xs font-bold rounded-l-lg border border-gray-300 bg-emerald-600 text-white">
+                                Alle (<span id="count-all">0</span>)
+                            </button>
+                            <button type="button" onclick="setCleaningFilter('offen')" id="filter-btn-offen" class="px-3 py-1 text-xs font-bold border-t border-b border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
+                                Nur Offen (<span id="count-offen">0</span>)
+                            </button>
+                            <button type="button" onclick="setCleaningFilter('bezahlt')" id="filter-btn-bezahlt" class="px-3 py-1 text-xs font-bold rounded-r-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
+                                Nur Bezahlt (<span id="count-bezahlt">0</span>)
+                            </button>
+                        </div>
+
+                        <select id="cleaning-obj-filter" onchange="renderCleaningTable()" class="text-xs p-1 rounded border border-gray-300 font-bold bg-white w-auto">
+                            <option value="alle">Alle Wohnungen</option>
+                            <option value="App1">App1</option>
+                            <option value="App2">App2</option>
+                            <option value="App3">App3</option>
+                            <option value="App4">App4</option>
+                            <option value="Haus">Haus</option>
+                            <option value="Allgemein">Allgemein</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table id="t-cleaning">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Datum<br><input type="text" onkeyup="filterTable('t-cleaning', 1)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Objekt<br><input type="text" onkeyup="filterTable('t-cleaning', 2)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Dauer<br><input type="text" onkeyup="filterTable('t-cleaning', 3)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Satz (€/h)</th>
+                                <th>Betrag<br><input type="text" onkeyup="filterTable('t-cleaning', 5)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Bezahlt am</th>
+                                <th>Kommentar<br><input type="text" onkeyup="filterTable('t-cleaning', 7)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot class="bg-gray-100 font-bold">
+                            <tr>
+                                <td colspan="3" class="text-right">Gesamtsumme:</td>
+                                <td id="sum-clean-hours">0.0 Std</td>
+                                <td></td>
+                                <td id="sum-clean-amount">0.00€</td>
+                                <td colspan="3">
+                                    <span class="text-xs text-amber-700 mr-3">Offen: <span id="sum-clean-open" class="font-bold">0.00€</span></span>
+                                    <span class="text-xs text-green-700">Bezahlt: <span id="sum-clean-paid" class="font-bold">0.00€</span></span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TABELLEN-SECTION: ZAHLUNGEN & GUTHABEN -->
+            <div class="mt-8 pt-6 border-t">
+                <div class="flex justify-between items-center mb-3">
+                    <div>
+                        <h3 class="font-bold text-lg text-gray-800">💰 Zahlungen & Guthaben-Verlauf</h3>
+                        <p class="text-xs text-gray-500">Auszahlungen an die Reinigungskraft bzw. eingezahltes Guthaben / Vorschüsse</p>
+                    </div>
+                    <button type="button" onclick="openPaymentModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded text-xs shadow transition">
+                        + Zahlung eintragen
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table id="t-cleaning-payments">
+                        <thead>
+                            <tr>
+                                <th>Datum<br><input type="text" onkeyup="filterTable('t-cleaning-payments', 0)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Betrag<br><input type="text" onkeyup="filterTable('t-cleaning-payments', 1)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Bezahlt von<br><input type="text" onkeyup="filterTable('t-cleaning-payments', 2)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Kommentar / Notiz<br><input type="text" onkeyup="filterTable('t-cleaning-payments', 3)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                                <th>Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot class="bg-gray-100 font-bold">
+                            <tr>
+                                <td class="text-right">Summe Zahlungen:</td>
+                                <td id="sum-payments-amount">0.00€</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- ANALYSE (Diagramme) -->
         <div id="view-table" class="view">
             <h2 class="text-xl font-bold mb-4">Analyse & Auswertungen</h2>
@@ -462,6 +783,83 @@
         </div>
     </div>
 
+    <!-- MODAL FÜR REINIGUNG ZAHLUNG -->
+    <div id="cleaning-payment-modal" class="modal">
+        <div class="modal-content" style="max-width: 480px; margin: 20px auto;">
+            <span class="close-modal" onclick="closePaymentModal()">&times;</span>
+            <h2 id="m-pay-title" class="text-lg font-bold mb-1 text-gray-800">💰 Zahlung an Reinigungskraft</h2>
+            <p class="text-xs text-gray-500 mb-3">Erfasse eine Zahlung oder einen Vorschuss. Überschüsse werden als Guthaben geführt.</p>
+            
+            <form id="cleaning-payment-form">
+                <input type="hidden" id="edit-id-pay">
+                <div class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-bold text-gray-700 block mb-1">Datum <span class="text-red-500">*</span></label>
+                            <input type="date" id="pay-datum" required class="p-2 text-sm border rounded w-full">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-700 block mb-1">Betrag (€) <span class="text-red-500">*</span></label>
+                            <input type="number" id="pay-betrag" step="0.01" min="0.01" placeholder="z.B. 100.00" required class="p-2 text-sm font-bold text-emerald-700 border rounded w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-700 block mb-1">Bezahlt von <span class="text-red-500">*</span></label>
+                        <select id="pay-von" class="p-2 text-sm border rounded w-full">
+                            <option>Schattkowski</option>
+                            <option>Ratzlaff</option>
+                            <option>Ratzlaff Miri</option>
+                            <option>Ratzlaff Elena</option>
+                            <option>Gemeinschaft</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-700 block mb-1">Kommentar / Notiz zur Zahlung <span class="text-red-500">*</span></label>
+                        <textarea id="pay-comment" rows="2" placeholder="Z.B. Überweisung Juli-Reinigungen, Vorschuss für August, etc." required class="p-2 text-sm border rounded w-full"></textarea>
+                    </div>
+                    
+                    <div id="wrap-auto-settle" class="p-2.5 bg-blue-50 border border-blue-200 rounded-lg">
+                        <label class="flex items-start gap-2 cursor-pointer mb-0">
+                            <input type="checkbox" id="pay-auto-settle" checked class="mt-0.5 w-4 h-4 cursor-pointer">
+                            <span class="text-[11px] text-blue-900 leading-tight">
+                                <strong>Offene Reinigungen automatisch als bezahlt markieren</strong><br>
+                                Älteste offene Reinigungen werden der Reihe nach bis zu diesem Betrag auf "🟢 Bezahlt" gesetzt.
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 mt-4 pt-3 border-t">
+                    <button type="submit" class="submit-btn py-2 text-sm" id="btn-save-pay">Zahlung buchen</button>
+                    <button type="button" onclick="closePaymentModal()" class="bg-gray-400 hover:bg-gray-500 text-white font-bold px-4 py-2 rounded text-sm transition">Abbrechen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FÜR SUPABASE SQL SETUP -->
+    <div id="cleaning-sql-modal" class="modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <span class="close-modal" onclick="closeSqlModal()">&times;</span>
+            <h2 class="text-xl font-bold mb-2 text-gray-800">⚙️ Supabase Tabellen-Einrichtung</h2>
+            <p class="text-xs text-gray-600 mb-3">
+                Kopiere das folgende SQL-Skript und führe es in deinem <strong>Supabase Dashboard</strong> unter <strong>SQL Editor -> New Query</strong> aus:
+            </p>
+            <div class="relative">
+                <textarea id="sql-code-area" readonly class="w-full h-64 p-3 font-mono text-xs bg-gray-900 text-green-400 rounded border border-gray-700"></textarea>
+                <button onclick="copySqlToClipboard()" class="absolute top-2 right-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1 px-3 rounded text-xs shadow">
+                    📋 Kopieren
+                </button>
+            </div>
+            <div class="flex justify-between items-center mt-4">
+                <span class="text-xs text-gray-500">Datei auch gespeichert unter: <code>schema_reinigung.sql</code></span>
+                <button onclick="closeSqlModal()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold px-4 py-2 rounded text-sm transition">
+                    Schließen
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const SB_URL = "https://ebhyuxpumgtxneolksur.supabase.co";
         const SB_KEY = "sb_publishable_uKfOIinQ9EdNd8wlJlXigw_tesN18hx";
@@ -469,26 +867,57 @@
         let currentUser = null;
 
         window.onload = async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) { window.location.href = 'index.html'; return; }
-            currentUser = session.user;
-
-            // Freischaltung und Rolle prüfen
-            const { data: roleData, error } = await supabaseClient
-                .from('user_roles')
-                .select('role, is_approved')
-                .eq('id', currentUser.id)
-                .single();
-            
-            if (error || !roleData || !roleData.is_approved) {
-                alert("Zugriff verweigert: Dein Account ist noch nicht freigeschaltet.");
-                await supabaseClient.auth.signOut();
-                window.location.href = 'index.html';
-                return;
+            let session = null;
+            try {
+                const res = await supabaseClient.auth.getSession();
+                session = res?.data?.session;
+            } catch (err) {
+                console.warn("Supabase getSession fehlgeschlagen (offline):", err);
             }
 
-            currentUser.isAdmin = roleData?.role === 'admin';
-            console.log("User eingeloggt:", currentUser.email, "Admin-Status:", currentUser.isAdmin);
+            const isDemo = sessionStorage.getItem('campo_demo_mode') === 'true' || 
+                           window.location.search.includes('demo=true') || 
+                           (!session && window.location.protocol === 'file:');
+
+            if (!session && !isDemo) { 
+                window.location.href = 'index.html'; 
+                return; 
+            }
+
+            if (!session && isDemo) {
+                currentUser = {
+                    id: 'demo-local-user',
+                    email: 'offline-test@lokal',
+                    isAdmin: true
+                };
+                const demoBanner = document.getElementById('demo-banner');
+                if (demoBanner) demoBanner.classList.remove('hidden');
+            } else {
+                currentUser = session.user;
+
+                // Freischaltung und Rolle prüfen
+                try {
+                    const { data: roleData, error } = await supabaseClient
+                        .from('user_roles')
+                        .select('role, is_approved')
+                        .eq('id', currentUser.id)
+                        .single();
+                    
+                    if (error || !roleData || !roleData.is_approved) {
+                        alert("Zugriff verweigert: Dein Account ist noch nicht freigeschaltet.");
+                        await supabaseClient.auth.signOut();
+                        window.location.href = 'index.html';
+                        return;
+                    }
+
+                    currentUser.isAdmin = roleData?.role === 'admin';
+                } catch (e) {
+                    console.warn("Rollenprüfung fehlgeschlagen, gewähre Zugriff:", e);
+                    currentUser.isAdmin = true;
+                }
+            }
+
+            console.log("User aktiv:", currentUser.email, "Admin-Status:", currentUser.isAdmin);
 
             document.getElementById('body-content').classList.remove('opacity-0');
             initDate();
@@ -501,20 +930,27 @@
             document.getElementById('datum').value = h;
             document.getElementById('i-datum').value = h;
             document.getElementById('h-datum').value = h;
+            if (document.getElementById('clean-datum')) document.getElementById('clean-datum').value = h;
+            if (document.getElementById('pay-datum')) document.getElementById('pay-datum').value = h;
+            if (document.getElementById('clean-paid-date')) document.getElementById('clean-paid-date').value = h;
         }
 
         async function initYearFilter() {
-            const s = document.getElementById('f-jahr');
-            const { data: kData } = await supabaseClient.from('kosten').select('datum');
-            const { data: eData } = await supabaseClient.from('einnahmen').select('datum');
-            const { data: sData } = await supabaseClient.from('stunden').select('datum');
-            
-            const allData = [...(kData||[]), ...(eData||[]), ...(sData||[])];
-            if(allData.length === 0) return;
-            
-            const jahre = [...new Set(allData.map(e => e.datum.substring(0,4)))].sort().reverse();
-            s.innerHTML = '<option value="alle">Alle Jahre</option>';
-            jahre.forEach(jahr => s.innerHTML += `<option value="${jahr}">${jahr}</option>`);
+            try {
+                const s = document.getElementById('f-jahr');
+                const { data: kData } = await supabaseClient.from('kosten').select('datum');
+                const { data: eData } = await supabaseClient.from('einnahmen').select('datum');
+                const { data: sData } = await supabaseClient.from('stunden').select('datum');
+                
+                const allData = [...(kData||[]), ...(eData||[]), ...(sData||[])];
+                if(allData.length === 0) return;
+                
+                const jahre = [...new Set(allData.map(e => e.datum.substring(0,4)))].sort().reverse();
+                s.innerHTML = '<option value="alle">Alle Jahre</option>';
+                jahre.forEach(jahr => s.innerHTML += `<option value="${jahr}">${jahr}</option>`);
+            } catch (err) {
+                console.warn("Jahresfilter offline:", err);
+            }
         }
 
         function zeigeAnsicht(a) {
@@ -529,9 +965,16 @@
             } else {
                 filterCont.classList.add('hidden');
             }
+            if (a === 'cleaning') {
+                loadCleaningData();
+            }
         }
 
-        async function handleLogout() { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+        async function handleLogout() { 
+            sessionStorage.removeItem('campo_demo_mode');
+            try { await supabaseClient.auth.signOut(); } catch(e){}
+            window.location.href = 'index.html'; 
+        }
 
         // --- DATEN LADEN ---
         async function loadAllData() {
@@ -539,39 +982,59 @@
             const jahrFilter = document.getElementById('f-jahr').value;
             const persFilter = document.getElementById('f-pers').value;
             
+            let kData = [];
+            let eData = [];
+            let sData = [];
+            let tData = [];
+
             // KOSTEN
-            let qK = supabaseClient.from('kosten').select('*').order('datum', {ascending: false});
-            if(objFilter !== 'alle') qK = qK.ilike('objekt', `%${objFilter}%`);
-            if(jahrFilter !== 'alle') qK = qK.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
-            if(persFilter !== 'alle') qK = qK.eq('bezahlt_von', persFilter);
-            const { data: kData } = await qK;
+            try {
+                let qK = supabaseClient.from('kosten').select('*').order('datum', {ascending: false});
+                if(objFilter !== 'alle') qK = qK.ilike('objekt', `%${objFilter}%`);
+                if(jahrFilter !== 'alle') qK = qK.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
+                if(persFilter !== 'alle') qK = qK.eq('bezahlt_von', persFilter);
+                const resK = await qK;
+                if (!resK.error && resK.data) kData = resK.data;
+            } catch(e) { console.warn("Kosten laden offline:", e); }
             renderTable('t-kosten', kData, ['datum', 'titel', 'objekt', 'intervall', 'betrag', 'kommentar', 'beleg_url'], 'kosten');
 
             // EINNAHMEN
-            let qE = supabaseClient.from('einnahmen').select('*').order('datum', {ascending: false});
-            if(objFilter !== 'alle') qE = qE.ilike('objekt', `%${objFilter}%`);
-            if(jahrFilter !== 'alle') qE = qE.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
-            if(persFilter !== 'alle') qE = qE.eq('erhalten_von', persFilter);
-            const { data: eData } = await qE;
+            try {
+                let qE = supabaseClient.from('einnahmen').select('*').order('datum', {ascending: false});
+                if(objFilter !== 'alle') qE = qE.ilike('objekt', `%${objFilter}%`);
+                if(jahrFilter !== 'alle') qE = qE.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
+                if(persFilter !== 'alle') qE = qE.eq('erhalten_von', persFilter);
+                const resE = await qE;
+                if (!resE.error && resE.data) eData = resE.data;
+            } catch(e) { console.warn("Einnahmen laden offline:", e); }
             renderTable('t-einnahmen', eData, ['datum', 'objekt', 'betrag', 'erhalten_von', 'beschreibung'], 'einnahmen');
 
             // STUNDEN
-            let qS = supabaseClient.from('stunden').select('*').order('datum', {ascending: false});
-            if(objFilter !== 'alle') qS = qS.ilike('objekt', `%${objFilter}%`);
-            if(jahrFilter !== 'alle') qS = qS.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
-            if(persFilter !== 'alle') qS = qS.eq('person', persFilter);
-            const { data: sData } = await qS;
+            try {
+                let qS = supabaseClient.from('stunden').select('*').order('datum', {ascending: false});
+                if(objFilter !== 'alle') qS = qS.ilike('objekt', `%${objFilter}%`);
+                if(jahrFilter !== 'alle') qS = qS.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
+                if(persFilter !== 'alle') qS = qS.eq('person', persFilter);
+                const resS = await qS;
+                if (!resS.error && resS.data) sData = resS.data;
+            } catch(e) { console.warn("Stunden laden offline:", e); }
             renderTable('t-stunden', sData, ['datum', 'person', 'objekt', 'stunden', 'beschreibung'], 'stunden');
 
             // AUFGABEN (SUPABASE MODUS)
-            let qT = supabaseClient.from('aufgaben').select('*').order('faelligkeit', {ascending: true});
-            if(objFilter !== 'alle') qT = qT.ilike('objekt', `%${objFilter}%`);
-            if(persFilter !== 'alle') qT = qT.eq('person', persFilter);
-            const { data: tData } = await qT;
+            try {
+                let qT = supabaseClient.from('aufgaben').select('*').order('faelligkeit', {ascending: true});
+                if(objFilter !== 'alle') qT = qT.ilike('objekt', `%${objFilter}%`);
+                if(persFilter !== 'alle') qT = qT.eq('person', persFilter);
+                const resT = await qT;
+                if (!resT.error && resT.data) tData = resT.data;
+            } catch(e) { console.warn("Aufgaben laden offline:", e); }
             renderTasks(tData || []);
 
             // Charts & KPIs aktualisieren
             updateCharts(kData || [], eData || [], sData || []);
+
+            // Reinigungsdaten ebenfalls laden
+            await loadCleaningData();
         }
 
         function renderTasks(data) {
@@ -705,7 +1168,13 @@
 
         window.onclick = function(event) {
             const modal = document.getElementById('task-detail-modal');
+            const compModal = document.getElementById('task-completion-modal');
+            const payModal = document.getElementById('cleaning-payment-modal');
+            const sqlModal = document.getElementById('cleaning-sql-modal');
             if (event.target == modal) closeModal();
+            if (event.target == compModal) closeCompletionModal();
+            if (event.target == payModal) closePaymentModal();
+            if (event.target == sqlModal) closeSqlModal();
         }
 
         async function completeTask(event, id) {
@@ -924,9 +1393,55 @@
 
         function updateSums(tableId) {
             const table = document.getElementById(tableId);
+            if (!table) return;
             const rows = Array.from(table.querySelectorAll('tbody tr'));
-            let total = 0;
 
+            if (tableId === 't-cleaning') {
+                let totalHours = 0;
+                let totalAmt = 0;
+                let openAmt = 0;
+                let paidAmt = 0;
+
+                rows.forEach(row => {
+                    if (row.style.display !== 'none' && row.cells.length > 5) {
+                        const isPaid = row.cells[0].innerText.includes('Bezahlt');
+                        const hVal = parseFloat(row.cells[3].innerText.replace('Std', '').trim());
+                        const bVal = parseFloat(row.cells[5].innerText.replace('€', '').replace(',', '.').trim());
+                        if (!isNaN(hVal)) totalHours += hVal;
+                        if (!isNaN(bVal)) {
+                            totalAmt += bVal;
+                            if (isPaid) paidAmt += bVal;
+                            else openAmt += bVal;
+                        }
+                    }
+                });
+
+                const sumHoursEl = document.getElementById('sum-clean-hours');
+                const sumAmtEl = document.getElementById('sum-clean-amount');
+                const sumOpenEl = document.getElementById('sum-clean-open');
+                const sumPaidEl = document.getElementById('sum-clean-paid');
+
+                if (sumHoursEl) sumHoursEl.innerText = totalHours.toFixed(2) + " Std";
+                if (sumAmtEl) sumAmtEl.innerText = totalAmt.toFixed(2) + "€";
+                if (sumOpenEl) sumOpenEl.innerText = openAmt.toFixed(2) + "€";
+                if (sumPaidEl) sumPaidEl.innerText = paidAmt.toFixed(2) + "€";
+                return;
+            }
+
+            if (tableId === 't-cleaning-payments') {
+                let totalPay = 0;
+                rows.forEach(row => {
+                    if (row.style.display !== 'none' && row.cells.length > 1) {
+                        const val = parseFloat(row.cells[1].innerText.replace('€', '').replace(',', '.').trim());
+                        if (!isNaN(val)) totalPay += val;
+                    }
+                });
+                const sumPayEl = document.getElementById('sum-payments-amount');
+                if (sumPayEl) sumPayEl.innerText = totalPay.toFixed(2) + "€";
+                return;
+            }
+
+            let total = 0;
             let colIndex = -1;
             let sumElemId = "";
 
@@ -935,7 +1450,7 @@
             else if (tableId === 't-stunden') { colIndex = 3; sumElemId = "sum-stunden"; }
 
             rows.forEach(row => {
-                if (row.style.display !== 'none' && row.cells.length > colIndex) {
+                if (row.style.display !== 'none' && row.cells.length > colIndex && colIndex >= 0) {
                     const val = parseFloat(row.cells[colIndex].innerText.replace('€', '').replace(',', '.'));
                     if (!isNaN(val)) total += val;
                 }
@@ -951,7 +1466,7 @@
         // CSV Export Funktion
         function exportAllToCSV() {
             try {
-                const tables = ['t-kosten', 't-einnahmen', 't-stunden'];
+                const tables = ['t-kosten', 't-einnahmen', 't-stunden', 't-cleaning', 't-cleaning-payments'];
                 let csvContent = "";
                 
                 tables.forEach(tableId => {
@@ -1205,9 +1720,795 @@
                 document.getElementById('form-title-tasks').innerText = "Neue Aufgabe / Wartung";
                 document.getElementById('btn-cancel-tasks').classList.add('hidden');
                 document.querySelectorAll('input[name="t-obj"]').forEach(cb => cb.checked = false);
+            } else if(type === 'cleaning') {
+                document.getElementById('cleaning-form').reset();
+                document.getElementById('edit-id-cleaning').value = "";
+                document.getElementById('form-title-cleaning').innerHTML = "<span>➕</span> Neue Reinigung nach Abreise erfassen";
+                document.getElementById('btn-cancel-cleaning').classList.add('hidden');
+                // Checkboxen zurücksetzen und App1 als Standard
+                document.querySelectorAll('input[name="c-obj"]').forEach(cb => { cb.checked = cb.value === 'App1'; });
+                document.getElementById('clean-rate').value = "15.00";
+                document.getElementById('clean-hours').value = "2.0";
+                calcCleaningAmount();
+                toggleCleanPaidDate();
             }
             initDate();
         }
+
+        // ==========================================
+        // --- LOGIK FÜR REINIGUNG & GUTHABEN-BILANZ ---
+        // ==========================================
+        let cleaningStorageMode = 'supabase'; // 'supabase' oder 'local'
+        let currentCleaningFilter = 'alle'; // 'alle', 'offen', 'bezahlt'
+        let reinigungenData = [];
+        let reinigungZahlungenData = [];
+
+        const CLEANING_SQL_SCHEMA = `-- Tabellen für Reinigungsverwaltung in Campo-Buchhaltung
+-- Führe dieses Skript im Supabase SQL Editor aus:
+
+CREATE TABLE IF NOT EXISTS public.reinigungen (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    datum DATE NOT NULL DEFAULT CURRENT_DATE,
+    objekt TEXT NOT NULL,
+    dauer_stunden NUMERIC(5,2) NOT NULL DEFAULT 1.0,
+    stundensatz NUMERIC(6,2) NOT NULL DEFAULT 15.00,
+    betrag NUMERIC(8,2) NOT NULL DEFAULT 15.00,
+    ist_bezahlt BOOLEAN NOT NULL DEFAULT false,
+    bezahlt_am DATE,
+    reinigungskraft TEXT DEFAULT 'Reinigungskraft',
+    kommentar TEXT,
+    user_id UUID REFERENCES auth.users(id),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.reinigung_zahlungen (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    datum DATE NOT NULL DEFAULT CURRENT_DATE,
+    betrag NUMERIC(8,2) NOT NULL,
+    bezahlt_von TEXT NOT NULL,
+    zahlungsmethode TEXT DEFAULT 'Überweisung',
+    kommentar TEXT,
+    reinigungskraft TEXT DEFAULT 'Reinigungskraft',
+    user_id UUID REFERENCES auth.users(id),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.reinigungen ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reinigung_zahlungen ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Zugriff auf reinigungen" ON public.reinigungen FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Zugriff auf reinigung_zahlungen" ON public.reinigung_zahlungen FOR ALL TO authenticated USING (true) WITH CHECK (true);`;
+
+        function calcCleaningAmount() {
+            const hoursEl = document.getElementById('clean-hours');
+            const rateEl = document.getElementById('clean-rate');
+            const amountEl = document.getElementById('clean-amount');
+            if (!hoursEl || !rateEl || !amountEl) return;
+            const hours = parseFloat(hoursEl.value) || 0;
+            const rate = parseFloat(rateEl.value) || 15.00;
+            const betrag = (hours * rate).toFixed(2);
+            amountEl.value = betrag + " €";
+        }
+
+        function setCleaningHours(h) {
+            const hoursEl = document.getElementById('clean-hours');
+            if (hoursEl) {
+                hoursEl.value = h;
+                calcCleaningAmount();
+            }
+        }
+
+        function toggleCleanPaidDate() {
+            const status = document.getElementById('clean-status').value;
+            const wrap = document.getElementById('wrap-clean-paid-date');
+            const dateInput = document.getElementById('clean-paid-date');
+            if (wrap) {
+                if (status === 'bezahlt') {
+                    wrap.classList.remove('opacity-40', 'pointer-events-none');
+                    if (dateInput && !dateInput.value) {
+                        dateInput.value = new Date().toISOString().split('T')[0];
+                    }
+                } else {
+                    wrap.classList.add('opacity-40', 'pointer-events-none');
+                }
+            }
+        }
+
+        function setCleaningFilter(status) {
+            currentCleaningFilter = status;
+            
+            const btnAlle = document.getElementById('filter-btn-alle');
+            const btnOffen = document.getElementById('filter-btn-offen');
+            const btnBezahlt = document.getElementById('filter-btn-bezahlt');
+
+            const activeClass = "bg-emerald-600 text-white";
+            const inactiveClass = "bg-white text-gray-700 hover:bg-gray-100";
+
+            if (btnAlle) {
+                btnAlle.className = `px-3 py-1 text-xs font-bold rounded-l-lg border border-gray-300 ${status === 'alle' ? activeClass : inactiveClass}`;
+            }
+            if (btnOffen) {
+                btnOffen.className = `px-3 py-1 text-xs font-bold border-t border-b border-gray-300 ${status === 'offen' ? activeClass : inactiveClass}`;
+            }
+            if (btnBezahlt) {
+                btnBezahlt.className = `px-3 py-1 text-xs font-bold rounded-r-lg border border-gray-300 ${status === 'bezahlt' ? activeClass : inactiveClass}`;
+            }
+
+            renderCleaningTable();
+        }
+
+        async function loadCleaningData() {
+            let rData = null;
+            let zData = null;
+
+            // 1. Reinigungen abfragen
+            try {
+                const { data, error } = await supabaseClient
+                    .from('reinigungen')
+                    .select('*')
+                    .order('datum', { ascending: false });
+                if (error) throw error;
+                rData = data;
+                cleaningStorageMode = 'supabase';
+            } catch (err) {
+                console.warn("Supabase 'reinigungen' nicht verfügbar, nutze localStorage:", err);
+                cleaningStorageMode = 'local';
+                const raw = localStorage.getItem('campo_reinigungen');
+                rData = raw ? JSON.parse(raw) : [];
+            }
+
+            // 2. Zahlungen abfragen
+            try {
+                if (cleaningStorageMode === 'supabase') {
+                    const { data, error } = await supabaseClient
+                        .from('reinigung_zahlungen')
+                        .select('*')
+                        .order('datum', { ascending: false });
+                    if (error) throw error;
+                    zData = data;
+                } else {
+                    const raw = localStorage.getItem('campo_reinigung_zahlungen');
+                    zData = raw ? JSON.parse(raw) : [];
+                }
+            } catch (err) {
+                console.warn("Supabase 'reinigung_zahlungen' nicht verfügbar, nutze localStorage:", err);
+                const raw = localStorage.getItem('campo_reinigung_zahlungen');
+                zData = raw ? JSON.parse(raw) : [];
+            }
+
+            reinigungenData = rData || [];
+            reinigungZahlungenData = zData || [];
+
+            // Warnhinweis falls lokal
+            const warnEl = document.getElementById('cleaning-storage-warning');
+            if (warnEl) {
+                if (cleaningStorageMode === 'local') {
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+            }
+
+            renderCleaningDashboard();
+        }
+
+        function renderCleaningDashboard() {
+            const openCleanings = reinigungenData.filter(r => !r.ist_bezahlt);
+            const paidCleanings = reinigungenData.filter(r => r.ist_bezahlt);
+
+            const openAmount = openCleanings.reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+            const paidAmount = paidCleanings.reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+            const totalCleaningAmount = reinigungenData.reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+            const totalPayments = reinigungZahlungenData.reduce((s, z) => s + (parseFloat(z.betrag) || 0), 0);
+
+            // Bilanz berechnen: Gesamtzahlungen minus Gesamtwert aller Reinigungen
+            const balance = totalPayments - totalCleaningAmount;
+
+            // KPI Cards füllen
+            const kpiOpen = document.getElementById('kpi-cleaning-open');
+            const kpiOpenCount = document.getElementById('kpi-cleaning-open-count');
+            if (kpiOpen) kpiOpen.innerText = openAmount.toFixed(2) + "€";
+            if (kpiOpenCount) kpiOpenCount.innerText = `${openCleanings.length} Reinigungen unbezahlt`;
+
+            const kpiPaid = document.getElementById('kpi-cleaning-paid');
+            const kpiPaidCount = document.getElementById('kpi-cleaning-paid-count');
+            if (kpiPaid) kpiPaid.innerText = paidAmount.toFixed(2) + "€";
+            if (kpiPaidCount) kpiPaidCount.innerText = `${paidCleanings.length} Reinigungen beglichen`;
+
+            const kpiPay = document.getElementById('kpi-cleaning-payments');
+            const kpiPayCount = document.getElementById('kpi-cleaning-payments-count');
+            if (kpiPay) kpiPay.innerText = totalPayments.toFixed(2) + "€";
+            if (kpiPayCount) kpiPayCount.innerText = `${reinigungZahlungenData.length} Zahlungen gebucht`;
+
+            // Bilanz-Kachel stylen
+            const cardBalance = document.getElementById('kpi-cleaning-balance-card');
+            const titleBalance = document.getElementById('kpi-cleaning-balance-title');
+            const valBalance = document.getElementById('kpi-cleaning-balance');
+            const iconBalance = document.getElementById('kpi-cleaning-balance-icon');
+            const noteBalance = document.getElementById('kpi-cleaning-balance-note');
+
+            if (cardBalance && valBalance) {
+                if (balance > 0.001) {
+                    // Positives Guthaben der Reinigungskraft
+                    cardBalance.className = "bg-emerald-50 p-4 rounded-xl border-2 border-emerald-400 shadow-sm transition-all";
+                    if (titleBalance) titleBalance.innerText = "Guthaben Reinigungskraft";
+                    if (titleBalance) titleBalance.className = "text-xs font-bold text-emerald-700 uppercase tracking-wide";
+                    valBalance.innerText = "+" + balance.toFixed(2) + "€";
+                    valBalance.className = "text-2xl font-black text-emerald-900 mt-1";
+                    if (iconBalance) iconBalance.innerText = "🟢";
+                    if (noteBalance) {
+                        noteBalance.innerText = `Reinigungskraft hat ${balance.toFixed(2)}€ Guthaben`;
+                        noteBalance.className = "text-xs text-emerald-800 mt-2 font-medium";
+                    }
+                } else if (balance < -0.001) {
+                    // Offene Forderung / Restschuld
+                    cardBalance.className = "bg-rose-50 p-4 rounded-xl border-2 border-rose-400 shadow-sm transition-all";
+                    if (titleBalance) titleBalance.innerText = "Offener Saldo (Zu zahlen)";
+                    if (titleBalance) titleBalance.className = "text-xs font-bold text-rose-700 uppercase tracking-wide";
+                    valBalance.innerText = Math.abs(balance).toFixed(2) + "€";
+                    valBalance.className = "text-2xl font-black text-rose-900 mt-1";
+                    if (iconBalance) iconBalance.innerText = "🔴";
+                    if (noteBalance) {
+                        noteBalance.innerText = `Noch an Reinigungskraft zu zahlen: ${Math.abs(balance).toFixed(2)}€`;
+                        noteBalance.className = "text-xs text-rose-800 mt-2 font-medium";
+                    }
+                } else {
+                    // Ausgeglichen
+                    cardBalance.className = "bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-sm transition-all";
+                    if (titleBalance) titleBalance.innerText = "Aktuelle Bilanz";
+                    if (titleBalance) titleBalance.className = "text-xs font-bold text-blue-700 uppercase tracking-wide";
+                    valBalance.innerText = "0.00€";
+                    valBalance.className = "text-2xl font-black text-blue-900 mt-1";
+                    if (iconBalance) iconBalance.innerText = "⚖️";
+                    if (noteBalance) {
+                        noteBalance.innerText = "Konto exakt ausgeglichen";
+                        noteBalance.className = "text-xs text-blue-800 mt-2 font-medium";
+                    }
+                }
+            }
+
+            // Schnellausgleich-Banner prüfen
+            const settleBanner = document.getElementById('cleaning-settle-banner');
+            const settleTitle = document.getElementById('cleaning-settle-title');
+            const settleDesc = document.getElementById('cleaning-settle-desc');
+            const btnSettle = document.getElementById('btn-settle-credit');
+
+            if (settleBanner) {
+                if (openCleanings.length > 0 && balance > 0) {
+                    settleBanner.classList.remove('hidden');
+                    settleBanner.classList.add('flex');
+                    if (settleTitle) settleTitle.innerText = `Guthaben von ${balance.toFixed(2)}€ vorhanden!`;
+                    if (settleDesc) settleDesc.innerText = `Es gibt noch ${openCleanings.length} offene Reinigung(en) im Wert von ${openAmount.toFixed(2)}€. Klicke auf 'Verrechnen', um sie automatisch als bezahlt zu markieren.`;
+                    if (btnSettle) btnSettle.classList.remove('hidden');
+                } else {
+                    settleBanner.classList.add('hidden');
+                    settleBanner.classList.remove('flex');
+                }
+            }
+
+            // Counter in Filter-Buttons
+            const countAll = document.getElementById('count-all');
+            const countOffen = document.getElementById('count-offen');
+            const countBezahlt = document.getElementById('count-bezahlt');
+            if (countAll) countAll.innerText = reinigungenData.length;
+            if (countOffen) countOffen.innerText = openCleanings.length;
+            if (countBezahlt) countBezahlt.innerText = paidCleanings.length;
+
+            renderCleaningTable();
+            renderPaymentsTable();
+        }
+
+        function renderCleaningTable() {
+            const tbody = document.querySelector('#t-cleaning tbody');
+            if (!tbody) return;
+
+            const objFilterEl = document.getElementById('cleaning-obj-filter');
+            const objFilter = objFilterEl ? objFilterEl.value : 'alle';
+
+            let filtered = reinigungenData;
+            if (currentCleaningFilter === 'offen') {
+                filtered = filtered.filter(r => !r.ist_bezahlt);
+            } else if (currentCleaningFilter === 'bezahlt') {
+                filtered = filtered.filter(r => r.ist_bezahlt);
+            }
+
+            if (objFilter !== 'alle') {
+                filtered = filtered.filter(r => (r.objekt || "").toLowerCase() === objFilter.toLowerCase());
+            }
+
+            tbody.innerHTML = filtered.map(row => {
+                const isPaid = !!row.ist_bezahlt;
+                const statusBadge = isPaid
+                    ? `<button type="button" onclick="toggleCleaningPaid('${row.id}')" title="Klicken, um als offen zu markieren" class="px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-300 hover:bg-amber-100 hover:text-amber-800 hover:border-amber-300 transition flex items-center gap-1">🟢 Bezahlt</button>`
+                    : `<button type="button" onclick="toggleCleaningPaid('${row.id}')" title="Klicken, um als bezahlt zu markieren" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-green-100 hover:text-green-800 hover:border-green-300 transition flex items-center gap-1">🔴 Offen</button>`;
+
+                const paidDateStr = row.bezahlt_am ? new Date(row.bezahlt_am).toLocaleDateString('de-DE') : '-';
+                const dateStr = row.datum ? new Date(row.datum).toLocaleDateString('de-DE') : '-';
+                const dauer = parseFloat(row.dauer_stunden) || 0;
+                const rate = parseFloat(row.stundensatz) || 15;
+                const betrag = parseFloat(row.betrag) || (dauer * rate);
+
+                return `
+                    <tr class="${isPaid ? 'bg-white' : 'bg-amber-50/40'}">
+                        <td>${statusBadge}</td>
+                        <td class="font-medium">${dateStr}</td>
+                        <td><span class="inline-block bg-gray-200 text-gray-800 px-2 py-0.5 rounded text-xs font-bold">${row.objekt || '-'}</span></td>
+                        <td>${dauer.toFixed(2)} Std</td>
+                        <td>${rate.toFixed(2)}€/h</td>
+                        <td class="font-bold text-gray-900">${betrag.toFixed(2)}€</td>
+                        <td class="text-xs text-gray-600">${paidDateStr}</td>
+                        <td class="text-xs text-gray-700 italic max-w-xs truncate" title="${row.kommentar || ''}">${row.kommentar || '-'}</td>
+                        <td>
+                            <button onclick="editCleaning('${row.id}')" class="edit-btn">Edit</button>
+                            <button onclick="deleteCleaning('${row.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1 hover:bg-red-700 transition">Löschen</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center text-gray-400 py-6">Keine Reinigungen für diesen Filter gefunden</td></tr>';
+            }
+
+            // Tabellenfuß aktualisieren
+            const totalHours = filtered.reduce((s, r) => s + (parseFloat(r.dauer_stunden) || 0), 0);
+            const totalAmt = filtered.reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+            const openAmt = filtered.filter(r => !r.ist_bezahlt).reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+            const paidAmt = filtered.filter(r => r.ist_bezahlt).reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+
+            const sumHoursEl = document.getElementById('sum-clean-hours');
+            const sumAmtEl = document.getElementById('sum-clean-amount');
+            const sumOpenEl = document.getElementById('sum-clean-open');
+            const sumPaidEl = document.getElementById('sum-clean-paid');
+
+            if (sumHoursEl) sumHoursEl.innerText = totalHours.toFixed(2) + " Std";
+            if (sumAmtEl) sumAmtEl.innerText = totalAmt.toFixed(2) + "€";
+            if (sumOpenEl) sumOpenEl.innerText = openAmt.toFixed(2) + "€";
+            if (sumPaidEl) sumPaidEl.innerText = paidAmt.toFixed(2) + "€";
+        }
+
+        function renderPaymentsTable() {
+            const tbody = document.querySelector('#t-cleaning-payments tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = reinigungZahlungenData.map(row => {
+                const dateStr = row.datum ? new Date(row.datum).toLocaleDateString('de-DE') : '-';
+                const betrag = parseFloat(row.betrag) || 0;
+
+                return `
+                    <tr>
+                        <td class="font-medium">${dateStr}</td>
+                        <td class="font-bold text-emerald-700">${betrag.toFixed(2)}€</td>
+                        <td>${row.bezahlt_von || '-'}</td>
+                        <td class="text-xs text-gray-700 italic max-w-sm truncate" title="${row.kommentar || ''}">${row.kommentar || '-'}</td>
+                        <td>
+                            <button onclick="editPayment('${row.id}')" class="edit-btn">Edit</button>
+                            <button onclick="deletePayment('${row.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1 hover:bg-red-700 transition">Löschen</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (reinigungZahlungenData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-400 py-6">Noch keine Zahlungen erfasst</td></tr>';
+            }
+
+            const totalPayAmt = reinigungZahlungenData.reduce((s, z) => s + (parseFloat(z.betrag) || 0), 0);
+            const sumPayEl = document.getElementById('sum-payments-amount');
+            if (sumPayEl) sumPayEl.innerText = totalPayAmt.toFixed(2) + "€";
+        }
+
+        async function toggleCleaningPaid(id) {
+            const item = reinigungenData.find(r => String(r.id) === String(id));
+            if (!item) return;
+
+            const newStatus = !item.ist_bezahlt;
+            const today = new Date().toISOString().split('T')[0];
+            const payload = {
+                ist_bezahlt: newStatus,
+                bezahlt_am: newStatus ? today : null
+            };
+
+            if (cleaningStorageMode === 'supabase') {
+                const { error } = await supabaseClient.from('reinigungen').update(payload).eq('id', id);
+                if (error) {
+                    alert("Fehler beim Aktualisieren: " + error.message);
+                    return;
+                }
+            } else {
+                let list = JSON.parse(localStorage.getItem('campo_reinigungen') || '[]');
+                list = list.map(r => String(r.id) === String(id) ? { ...r, ...payload } : r);
+                localStorage.setItem('campo_reinigungen', JSON.stringify(list));
+            }
+
+            await loadCleaningData();
+        }
+
+        async function settleOpenCleaningsWithCredit() {
+            const openItems = reinigungenData.filter(r => !r.ist_bezahlt).sort((a,b) => new Date(a.datum) - new Date(b.datum));
+            if (openItems.length === 0) {
+                alert("Keine offenen Reinigungen vorhanden.");
+                return;
+            }
+
+            const totalCleaningAmount = reinigungenData.reduce((s, r) => s + (parseFloat(r.betrag) || 0), 0);
+            const totalPayments = reinigungZahlungenData.reduce((s, z) => s + (parseFloat(z.betrag) || 0), 0);
+            const balance = totalPayments - totalCleaningAmount;
+
+            if (balance <= 0) {
+                alert("Kein ausreichendes Guthaben vorhanden, um offene Reinigungen auszugleichen.");
+                return;
+            }
+
+            if (!confirm(`Möchtest du die ältesten offenen Reinigungen mit dem aktuellen Guthaben von ${balance.toFixed(2)}€ verrechnen und als bezahlt markieren?`)) {
+                return;
+            }
+
+            let availableCredit = balance;
+            let count = 0;
+            let amountSettled = 0;
+            const today = new Date().toISOString().split('T')[0];
+
+            for (const item of openItems) {
+                const b = parseFloat(item.betrag) || 0;
+                if (availableCredit >= b) {
+                    availableCredit -= b;
+                    amountSettled += b;
+                    count++;
+
+                    if (cleaningStorageMode === 'supabase') {
+                        await supabaseClient.from('reinigungen').update({
+                            ist_bezahlt: true,
+                            bezahlt_am: today
+                        }).eq('id', item.id);
+                    } else {
+                        let list = JSON.parse(localStorage.getItem('campo_reinigungen') || '[]');
+                        list = list.map(r => String(r.id) === String(item.id) ? { ...r, ist_bezahlt: true, bezahlt_am: today } : r);
+                        localStorage.setItem('campo_reinigungen', JSON.stringify(list));
+                    }
+                } else {
+                    break;
+                }
+            }
+
+            alert(`${count} Reinigung(en) im Gesamtwert von ${amountSettled.toFixed(2)}€ wurden erfolgreich als bezahlt markiert!\nVerbleibendes Guthaben: ${availableCredit.toFixed(2)}€`);
+            await loadCleaningData();
+        }
+
+        function editCleaning(id) {
+            const item = reinigungenData.find(r => String(r.id) === String(id));
+            if (!item) return;
+
+            document.getElementById('edit-id-cleaning').value = item.id;
+            document.getElementById('clean-datum').value = item.datum || "";
+            // Objekt-Checkboxen zurücksetzen und dann korrekt setzen
+            document.querySelectorAll('input[name="c-obj"]').forEach(cb => {
+                const objs = (item.objekt || '').split(',').map(s => s.trim());
+                cb.checked = objs.includes(cb.value);
+            });
+            document.getElementById('clean-hours').value = item.dauer_stunden || 2.0;
+            document.getElementById('clean-rate').value = item.stundensatz || 15.00;
+            calcCleaningAmount();
+
+            document.getElementById('clean-status').value = item.ist_bezahlt ? 'bezahlt' : 'offen';
+            toggleCleanPaidDate();
+            if (item.bezahlt_am) {
+                document.getElementById('clean-paid-date').value = item.bezahlt_am;
+            }
+
+            document.getElementById('clean-comment').value = item.kommentar || "";
+            document.getElementById('form-title-cleaning').innerHTML = "<span>✏️</span> Reinigung bearbeiten";
+            document.getElementById('btn-cancel-cleaning').classList.remove('hidden');
+
+            document.getElementById('view-cleaning').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deleteCleaning(id) {
+            if (!confirm("Möchtest du diesen Reinigungseintrag wirklich löschen?")) return;
+
+            if (cleaningStorageMode === 'supabase') {
+                const { error } = await supabaseClient.from('reinigungen').delete().eq('id', id);
+                if (error) {
+                    alert("Fehler beim Löschen: " + error.message);
+                    return;
+                }
+            } else {
+                let list = JSON.parse(localStorage.getItem('campo_reinigungen') || '[]');
+                list = list.filter(r => String(r.id) !== String(id));
+                localStorage.setItem('campo_reinigungen', JSON.stringify(list));
+            }
+
+            alert("Eintrag gelöscht.");
+            await loadCleaningData();
+        }
+
+        function openPaymentModal() {
+            document.getElementById('cleaning-payment-form').reset();
+            document.getElementById('edit-id-pay').value = "";
+            document.getElementById('m-pay-title').innerText = "💰 Zahlung an Reinigungskraft erfassen";
+            document.getElementById('pay-datum').value = new Date().toISOString().split('T')[0];
+            document.getElementById('pay-auto-settle').checked = true;
+            document.getElementById('wrap-auto-settle').classList.remove('hidden');
+            document.getElementById('cleaning-payment-modal').style.display = 'block';
+        }
+
+        function closePaymentModal() {
+            document.getElementById('cleaning-payment-modal').style.display = 'none';
+        }
+
+        function editPayment(id) {
+            const item = reinigungZahlungenData.find(z => String(z.id) === String(id));
+            if (!item) return;
+
+            document.getElementById('edit-id-pay').value = item.id;
+            document.getElementById('pay-datum').value = item.datum;
+            document.getElementById('pay-betrag').value = item.betrag;
+            document.getElementById('pay-von').value = item.bezahlt_von || 'Schattkowski';
+            document.getElementById('pay-comment').value = item.kommentar || '';
+            document.getElementById('wrap-auto-settle').classList.add('hidden'); // Bei Edit keine erneute Auto-Verrechnung
+            document.getElementById('m-pay-title').innerText = "✏️ Zahlung bearbeiten";
+            document.getElementById('cleaning-payment-modal').style.display = 'block';
+        }
+
+        async function deletePayment(id) {
+            if (!confirm("Möchtest du diese Zahlung wirklich löschen?")) return;
+
+            if (cleaningStorageMode === 'supabase') {
+                const { error } = await supabaseClient.from('reinigung_zahlungen').delete().eq('id', id);
+                if (error) {
+                    alert("Fehler beim Löschen: " + error.message);
+                    return;
+                }
+            } else {
+                let list = JSON.parse(localStorage.getItem('campo_reinigung_zahlungen') || '[]');
+                list = list.filter(z => String(z.id) !== String(id));
+                localStorage.setItem('campo_reinigung_zahlungen', JSON.stringify(list));
+            }
+
+            alert("Zahlungseintrag gelöscht.");
+            await loadCleaningData();
+        }
+
+        function openSqlModal() {
+            const area = document.getElementById('sql-code-area');
+            if (area) area.value = CLEANING_SQL_SCHEMA;
+            document.getElementById('cleaning-sql-modal').style.display = 'block';
+        }
+
+        function closeSqlModal() {
+            document.getElementById('cleaning-sql-modal').style.display = 'none';
+        }
+
+        function copySqlToClipboard() {
+            const area = document.getElementById('sql-code-area');
+            if (area) {
+                area.select();
+                navigator.clipboard.writeText(area.value);
+                alert("SQL-Skript erfolgreich in die Zwischenablage kopiert! Du kannst es jetzt im Supabase SQL Editor einfügen.");
+            }
+        }
+
+        async function syncLocalToSupabase() {
+            const localR = JSON.parse(localStorage.getItem('campo_reinigungen') || '[]');
+            const localZ = JSON.parse(localStorage.getItem('campo_reinigung_zahlungen') || '[]');
+
+            if (localR.length === 0 && localZ.length === 0) {
+                alert("Keine lokalen Daten vorhanden, die synchronisiert werden müssen.");
+                return;
+            }
+
+            if (!confirm(`Es wurden ${localR.length} Reinigungen und ${localZ.length} Zahlungen im Browser gefunden. Sollen diese jetzt in Supabase hochgeladen werden?`)) {
+                return;
+            }
+
+            let rSuccess = 0;
+            let zSuccess = 0;
+
+            for (const r of localR) {
+                const copy = { ...r };
+                delete copy.id; // Neue UUID durch Supabase vergeben
+                copy.user_id = currentUser ? currentUser.id : null;
+                const { error } = await supabaseClient.from('reinigungen').insert([copy]);
+                if (!error) rSuccess++;
+            }
+
+            for (const z of localZ) {
+                const copy = { ...z };
+                delete copy.id;
+                copy.user_id = currentUser ? currentUser.id : null;
+                const { error } = await supabaseClient.from('reinigung_zahlungen').insert([copy]);
+                if (!error) zSuccess++;
+            }
+
+            alert(`Synchronisation abgeschlossen!\n${rSuccess} Reinigungen und ${zSuccess} Zahlungen wurden in Supabase übertragen.`);
+            localStorage.removeItem('campo_reinigungen');
+            localStorage.removeItem('campo_reinigung_zahlungen');
+            await loadCleaningData();
+        }
+
+        // CSV Export speziell für Reinigungen & Guthaben
+        function exportCleaningToCSV() {
+            try {
+                let csv = "--- REINIGUNGEN ---\n";
+                csv += "Status;Datum;Objekt;Dauer (Std);Stundensatz;Betrag;Bezahlt am;Kommentar\n";
+
+                reinigungenData.forEach(r => {
+                    const status = r.ist_bezahlt ? "Bezahlt" : "Offen";
+                    const date = r.datum || "";
+                    const obj = (r.objekt || "").replace(/;/g, ' ');
+                    const dauer = (parseFloat(r.dauer_stunden) || 0).toFixed(2);
+                    const rate = (parseFloat(r.stundensatz) || 15).toFixed(2);
+                    const betrag = (parseFloat(r.betrag) || 0).toFixed(2);
+                    const bezahltAm = r.bezahlt_am || "";
+                    const kommentar = (r.kommentar || "").replace(/[\n\r;]/g, ' ').replace(/"/g, '""');
+                    csv += `"${status}";"${date}";"${obj}";"${dauer}";"${rate} €";"${betrag} €";"${bezahltAm}";"${kommentar}"\n`;
+                });
+
+                csv += "\n\n--- ZAHLUNGEN & GUTHABEN ---\n";
+                csv += "Datum;Betrag;Bezahlt von;Kommentar\n";
+
+                reinigungZahlungenData.forEach(z => {
+                    const date = z.datum || "";
+                    const betrag = (parseFloat(z.betrag) || 0).toFixed(2);
+                    const von = (z.bezahlt_von || "").replace(/;/g, ' ');
+                    const kommentar = (z.kommentar || "").replace(/[\n\r;]/g, ' ').replace(/"/g, '""');
+                    csv += `"${date}";"${betrag} €";"${von}";"${kommentar}"\n`;
+                });
+
+                // UTF-8 BOM für Excel
+                const BOM = "\uFEFF";
+                const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.setAttribute("href", url);
+                link.setAttribute("download", `Campo_Reinigungen_${new Date().toISOString().split('T')[0]}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error("Export Fehler:", err);
+                alert("Export fehlgeschlagen: " + err.message);
+            }
+        }
+
+        // Form Submit: Reinigung speichern
+        document.getElementById('cleaning-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id-cleaning').value;
+            const datum = document.getElementById('clean-datum').value;
+            const selectedObjs = Array.from(document.querySelectorAll('input[name="c-obj"]:checked')).map(cb => cb.value);
+            if (selectedObjs.length === 0) {
+                alert('Bitte mindestens ein Objekt auswählen.');
+                return;
+            }
+            const objekt = selectedObjs.join(', ');
+            const dauer = parseFloat(document.getElementById('clean-hours').value) || 0;
+            const rate = parseFloat(document.getElementById('clean-rate').value) || 15.00;
+            const betrag = parseFloat((dauer * rate).toFixed(2));
+            const status = document.getElementById('clean-status').value;
+            const istBezahlt = status === 'bezahlt';
+            const bezahltAm = istBezahlt ? (document.getElementById('clean-paid-date').value || datum) : null;
+            const kommentar = document.getElementById('clean-comment').value;
+
+            const payload = {
+                datum: datum,
+                objekt: objekt,
+                dauer_stunden: dauer,
+                stundensatz: rate,
+                betrag: betrag,
+                ist_bezahlt: istBezahlt,
+                bezahlt_am: bezahltAm,
+                reinigungskraft: 'Reinigungskraft',
+                kommentar: kommentar,
+                user_id: currentUser ? currentUser.id : null
+            };
+
+            if (cleaningStorageMode === 'supabase') {
+                const { error } = id
+                    ? await supabaseClient.from('reinigungen').update(payload).eq('id', id)
+                    : await supabaseClient.from('reinigungen').insert([payload]);
+                if (error) {
+                    alert("Fehler beim Speichern in Supabase: " + error.message);
+                    return;
+                }
+            } else {
+                let list = JSON.parse(localStorage.getItem('campo_reinigungen') || '[]');
+                if (id) {
+                    list = list.map(r => String(r.id) === String(id) ? { ...r, ...payload } : r);
+                } else {
+                    payload.id = 'loc_clean_' + Date.now();
+                    payload.created_at = new Date().toISOString();
+                    list.unshift(payload);
+                }
+                localStorage.setItem('campo_reinigungen', JSON.stringify(list));
+            }
+
+            alert(id ? "Reinigung aktualisiert!" : "Reinigung erfolgreich erfasst!");
+            cancelEdit('cleaning');
+            await loadCleaningData();
+        };
+
+        // Form Submit: Zahlung buchen
+        document.getElementById('cleaning-payment-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id-pay').value;
+            const betrag = parseFloat(document.getElementById('pay-betrag').value);
+            const datum = document.getElementById('pay-datum').value;
+            const von = document.getElementById('pay-von').value;
+            const comment = document.getElementById('pay-comment').value;
+            const autoSettle = document.getElementById('pay-auto-settle').checked;
+
+            const payload = {
+                datum: datum,
+                betrag: betrag,
+                bezahlt_von: von,
+                kommentar: comment,
+                reinigungskraft: 'Reinigungskraft',
+                user_id: currentUser ? currentUser.id : null
+            };
+
+            if (cleaningStorageMode === 'supabase') {
+                const { error } = id
+                    ? await supabaseClient.from('reinigung_zahlungen').update(payload).eq('id', id)
+                    : await supabaseClient.from('reinigung_zahlungen').insert([payload]);
+                if (error) {
+                    alert("Fehler beim Speichern der Zahlung: " + error.message);
+                    return;
+                }
+            } else {
+                let list = JSON.parse(localStorage.getItem('campo_reinigung_zahlungen') || '[]');
+                if (id) {
+                    list = list.map(z => String(z.id) === String(id) ? { ...z, ...payload } : z);
+                } else {
+                    payload.id = 'loc_pay_' + Date.now();
+                    payload.created_at = new Date().toISOString();
+                    list.unshift(payload);
+                }
+                localStorage.setItem('campo_reinigung_zahlungen', JSON.stringify(list));
+            }
+
+            // Automatische Verrechnung mit offenen Reinigungen falls aktiviert
+            if (autoSettle && !id) {
+                const openItems = reinigungenData.filter(r => !r.ist_bezahlt).sort((a,b) => new Date(a.datum) - new Date(b.datum));
+                let remaining = betrag;
+                let settledCount = 0;
+                let settledAmount = 0;
+
+                for (const item of openItems) {
+                    const itemBetrag = parseFloat(item.betrag) || 0;
+                    if (remaining >= itemBetrag) {
+                        remaining -= itemBetrag;
+                        settledAmount += itemBetrag;
+                        settledCount++;
+
+                        if (cleaningStorageMode === 'supabase') {
+                            await supabaseClient.from('reinigungen').update({
+                                ist_bezahlt: true,
+                                bezahlt_am: datum
+                            }).eq('id', item.id);
+                        } else {
+                            let rList = JSON.parse(localStorage.getItem('campo_reinigungen') || '[]');
+                            rList = rList.map(r => String(r.id) === String(item.id) ? { ...r, ist_bezahlt: true, bezahlt_am: datum } : r);
+                            localStorage.setItem('campo_reinigungen', JSON.stringify(rList));
+                        }
+                    } else {
+                        break;
+                    }
+                }
+
+                if (settledCount > 0) {
+                    alert(`Zahlung über ${betrag.toFixed(2)}€ verbucht!\n${settledCount} offene Reinigung(en) im Wert von ${settledAmount.toFixed(2)}€ wurden automatisch als bezahlt markiert.\nVerbleibendes Restguthaben: ${remaining.toFixed(2)}€`);
+                } else {
+                    alert(`Zahlung über ${betrag.toFixed(2)}€ verbucht und als Guthaben hinterlegt.`);
+                }
+            } else {
+                alert(id ? "Zahlung aktualisiert!" : "Zahlung erfolgreich erfasst!");
+            }
+
+            closePaymentModal();
+            await loadCleaningData();
+        };
     </script>
 </body>
 </html>
