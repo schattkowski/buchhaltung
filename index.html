@@ -40,17 +40,6 @@
                 </svg>
                 Mit Google anmelden
             </button>
-
-            <div class="relative flex py-2 items-center">
-                <div class="flex-grow border-t border-gray-700"></div>
-                <span class="flex-shrink mx-3 text-gray-500 text-xs uppercase font-semibold">Vorschau / Test</span>
-                <div class="flex-grow border-t border-gray-700"></div>
-            </div>
-
-            <button onclick="handleOfflineDemoLogin()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded text-sm font-bold transition flex items-center justify-center gap-2 shadow">
-                🧪 Offline-Testmodus starten (ohne Login)
-            </button>
-            <p class="text-[11px] text-gray-400 text-center">Öffnet das Dashboard sofort zum Prüfen der Reinigungsfunktionen.</p>
         </div>
     </div>
 
@@ -59,29 +48,21 @@
         const SB_KEY = "sb_publishable_uKfOIinQ9EdNd8wlJlXigw_tesN18hx";
         let supabaseClient = null;
 
-        function handleOfflineDemoLogin() {
-            sessionStorage.setItem('campo_demo_mode', 'true');
-            window.location.href = 'dashboard.html';
-        }
-
         window.onload = async () => {
-            try {
-                supabaseClient = supabase.createClient(SB_URL, SB_KEY);
-                
-                // Falls bereits eingeloggt, Status prüfen
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session) {
+            supabaseClient = supabase.createClient(SB_URL, SB_KEY);
+            
+            // Falls bereits eingeloggt, Status prüfen
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                await checkApprovalAndRedirect(session);
+            }
+
+            // Auth State überwachen (wichtig für Google Login Redirect)
+            supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                if (event === 'SIGNED_IN' && session) {
                     await checkApprovalAndRedirect(session);
                 }
-
-                // Auth State überwachen (wichtig für Google Login Redirect)
-                supabaseClient.auth.onAuthStateChange(async (event, session) => {
-                    if (event === 'SIGNED_IN' && session) {
-                        await checkApprovalAndRedirect(session);
-                    }
-                });
-            } catch (err) {
-                console.warn("Supabase Init offline:", err);
+            });
         };
 
         async function checkApprovalAndRedirect(session) {
