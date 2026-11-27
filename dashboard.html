@@ -12,6 +12,23 @@
         .navbar { background-color: #2c3e50; display: flex; flex-wrap: wrap; justify-content: center; padding: 10px 0; }
         .nav-btn { background-color: transparent; color: #bdc3c7; border: none; padding: 15px 20px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; transition: 0.3s; }
         .nav-btn.active { color: white; border-bottom: 3px solid #27ae60; }
+        /* Gruppiertes Menü (Aufklappmenüs) */
+        .navbar { position: relative; align-items: center; z-index: 40; }
+        .nav-groups { display: flex; justify-content: center; flex: 1; }
+        .nav-group { position: relative; }
+        .nav-btn .caret { font-size: 10px; margin-left: 4px; opacity: .8; }
+        .nav-dropdown { display: none; position: absolute; top: 100%; left: 0; min-width: 200px; background: #fff; border-radius: 0 0 10px 10px; box-shadow: 0 8px 20px rgba(0,0,0,.18); padding: 6px 0; z-index: 50; }
+        .nav-group.open .nav-dropdown { display: block; }
+        .nav-item { display: block; width: 100%; text-align: left; background: none; border: none; padding: 10px 18px; font-size: 15px; font-weight: 500; color: #1f2937; cursor: pointer; white-space: nowrap; }
+        .nav-item:hover { background: #f3f4f6; }
+        .nav-item.active { background: #dcfce7; color: #166534; font-weight: 700; }
+        .nav-logout { background: none; border: none; color: #f87171; font-size: 20px; font-weight: bold; cursor: pointer; padding: 10px 18px; }
+        .nav-logout:hover { color: #ef4444; }
+        @media (max-width: 520px) {
+            .nav-btn { padding: 15px 10px; }
+            .nav-btn:not(.active) .grp-text { display: none; }
+            .nav-logout { padding: 10px 10px; }
+        }
         .container-custom { max-width: 1200px; margin: 20px auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         .view { display: none; }
         .view.active { display: block; }
@@ -83,16 +100,33 @@
     </div>
 
     <nav class="navbar">
-        <button class="nav-btn active" id="nav-form" onclick="zeigeAnsicht('form')">📝 Kosten</button>
-        <button class="nav-btn" id="nav-income" onclick="zeigeAnsicht('income')">💰 Einnahmen</button>
-        <button class="nav-btn" id="nav-hours" onclick="zeigeAnsicht('hours')">⏰ Stunden</button>
-        <button class="nav-btn" id="nav-tasks" onclick="zeigeAnsicht('tasks')">✅ Aufgaben</button>
-        <button class="nav-btn" id="nav-cleaning" onclick="zeigeAnsicht('cleaning')">🧹 Reinigung</button>
-        <button class="nav-btn" id="nav-protokoll" onclick="zeigeAnsicht('protokoll')">📜 Protokoll</button>
-        <button class="nav-btn" id="nav-overview" onclick="zeigeAnsicht('overview')">📋 Verlauf</button>
-        <button class="nav-btn" id="nav-table" onclick="zeigeAnsicht('table')">📊 Analyse</button>
-        <button class="nav-btn" id="nav-settlement" onclick="zeigeAnsicht('settlement')">⚖️ Abrechnung</button>
-        <button class="nav-btn text-red-400" onclick="handleLogout()">Logout</button>
+        <div class="nav-groups">
+            <div class="nav-group">
+                <button class="nav-btn active" onclick="toggleNavGroup(this, event)">✏️ <span class="grp-text">Erfassen</span><span class="caret">▾</span></button>
+                <div class="nav-dropdown">
+                    <button class="nav-item active" id="nav-form" onclick="zeigeAnsicht('form')">📝 Kosten</button>
+                    <button class="nav-item" id="nav-income" onclick="zeigeAnsicht('income')">💰 Einnahmen</button>
+                    <button class="nav-item" id="nav-hours" onclick="zeigeAnsicht('hours')">⏰ Stunden</button>
+                </div>
+            </div>
+            <div class="nav-group">
+                <button class="nav-btn" onclick="toggleNavGroup(this, event)">🏠 <span class="grp-text">Organisation</span><span class="caret">▾</span></button>
+                <div class="nav-dropdown">
+                    <button class="nav-item" id="nav-tasks" onclick="zeigeAnsicht('tasks')">✅ Aufgaben</button>
+                    <button class="nav-item" id="nav-cleaning" onclick="zeigeAnsicht('cleaning')">🧹 Reinigung</button>
+                    <button class="nav-item" id="nav-protokoll" onclick="zeigeAnsicht('protokoll')">📜 Protokoll</button>
+                </div>
+            </div>
+            <div class="nav-group">
+                <button class="nav-btn" onclick="toggleNavGroup(this, event)">📊 <span class="grp-text">Auswertung</span><span class="caret">▾</span></button>
+                <div class="nav-dropdown">
+                    <button class="nav-item" id="nav-overview" onclick="zeigeAnsicht('overview')">📋 Verlauf</button>
+                    <button class="nav-item" id="nav-table" onclick="zeigeAnsicht('table')">📊 Analyse</button>
+                    <button class="nav-item" id="nav-settlement" onclick="zeigeAnsicht('settlement')">⚖️ Abrechnung</button>
+                </div>
+            </div>
+        </div>
+        <button class="nav-logout" onclick="handleLogout()" title="Logout">⏻</button>
     </nav>
 
     <div class="container-custom">
@@ -284,6 +318,7 @@
                             <option value="quartal">Quartalsweise</option>
                             <option value="halbjahr">Halbjährlich</option>
                             <option value="jahr">Jährlich</option>
+                            <option value="2jahre">Alle 2 Jahre</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -1163,10 +1198,30 @@
             }
         }
 
+        function toggleNavGroup(btn, ev) {
+            if (ev) ev.stopPropagation();
+            const group = btn.closest('.nav-group');
+            const warOffen = group.classList.contains('open');
+            document.querySelectorAll('.nav-group.open').forEach(g => g.classList.remove('open'));
+            if (!warOffen) group.classList.add('open');
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.nav-group')) {
+                document.querySelectorAll('.nav-group.open').forEach(g => g.classList.remove('open'));
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.querySelectorAll('.nav-group.open').forEach(g => g.classList.remove('open'));
+        });
+
         function zeigeAnsicht(a) {
-            document.querySelectorAll('.view, .nav-btn').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.view, .nav-btn, .nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-group.open').forEach(g => g.classList.remove('open'));
             document.getElementById(`view-${a}`).classList.add('active');
-            document.getElementById(`nav-${a}`).classList.add('active');
+            const navItem = document.getElementById(`nav-${a}`);
+            navItem.classList.add('active');
+            const grpBtn = navItem.closest('.nav-group')?.querySelector('.nav-btn');
+            if (grpBtn) grpBtn.classList.add('active');
             
             const filterCont = document.getElementById('filter-container');
             if (a === 'table' || a === 'overview') {
@@ -2070,6 +2125,11 @@
             await loadCleaningData();
         }
 
+        function wiederholungLabel(w) {
+            const map = { keine: 'Einmalig', monatlich: 'Monatlich', quartal: 'Quartalsweise', halbjahr: 'Halbjährlich', jahr: 'Jährlich', '2jahre': 'Alle 2 Jahre' };
+            return map[w] || w || 'Einmalig';
+        }
+
         function renderTasks(data) {
             const tbodyOnce = document.querySelector('#t-tasks-once tbody');
             const tbodyRepeat = document.querySelector('#t-tasks-repeat tbody');
@@ -2115,7 +2175,7 @@
                             ${isOverdue ? '<br><span class="text-[10px] bg-red-600 text-white px-1 rounded uppercase font-bold">Überfällig</span>' : ''}
                         </td>
                         <td><b>${t.titel}</b>${aufgabeZusatzHtml(t)}</td>
-                        <td class="text-blue-600 font-bold italic">${t.wiederholung}</td>
+                        <td class="text-blue-600 font-bold italic">${wiederholungLabel(t.wiederholung)}</td>
                         <td>${t.objekt}</td>
                         <td>${t.person}</td>
                         <td class="text-center text-lg">${prioEmoji}</td>
@@ -2206,7 +2266,7 @@
             document.getElementById('m-task-obj').innerText = t.objekt || "-";
             const prioMap = { 1: "🟢 Niedrig", 2: "🟡 Mittel", 3: "🔴 Hoch" };
             document.getElementById('m-task-prio').innerText = prioMap[t.prioritaet] || "Mittel";
-            document.getElementById('m-task-repeat').innerText = t.wiederholung === 'keine' ? 'Einmalig' : t.wiederholung;
+            document.getElementById('m-task-repeat').innerText = wiederholungLabel(t.wiederholung);
             document.getElementById('m-task-desc').innerText = t.beschreibung || "Keine Details hinterlegt.";
             fotosAnzeigen('m-task-fotos', t.belege || []);
 
@@ -2297,6 +2357,7 @@
                 else if (task.wiederholung === 'quartal') nextDate.setMonth(nextDate.getMonth() + 3);
                 else if (task.wiederholung === 'halbjahr') nextDate.setMonth(nextDate.getMonth() + 6);
                 else if (task.wiederholung === 'jahr') nextDate.setFullYear(nextDate.getFullYear() + 1);
+                else if (task.wiederholung === '2jahre') nextDate.setFullYear(nextDate.getFullYear() + 2);
 
                 const y = nextDate.getFullYear();
                 const m = String(nextDate.getMonth() + 1).padStart(2, '0');
