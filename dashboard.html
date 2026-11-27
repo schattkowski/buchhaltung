@@ -82,6 +82,7 @@
         <button class="nav-btn" id="nav-cleaning" onclick="zeigeAnsicht('cleaning')">🧹 Reinigung</button>
         <button class="nav-btn" id="nav-overview" onclick="zeigeAnsicht('overview')">📋 Verlauf</button>
         <button class="nav-btn" id="nav-table" onclick="zeigeAnsicht('table')">📊 Analyse</button>
+        <button class="nav-btn" id="nav-settlement" onclick="zeigeAnsicht('settlement')">⚖️ Abrechnung</button>
         <button class="nav-btn text-red-400" onclick="handleLogout()">Logout</button>
     </nav>
 
@@ -98,10 +99,21 @@
             </select>
             <select id="f-pers" onchange="loadAllData()" class="w-auto font-bold bg-white">
                 <option value="alle">Alle Personen</option>
-                <option>Schattkowski</option>
-                <option>Ratzlaff</option>
-                <option>Ratzlaff Miri</option>
-                <option>Ratzlaff Elena</option>
+                <optgroup label="Familie gesamt (inkl. Personen)">
+                    <option value="fam:Schattkowski">👪 Familie Schattkowski (gesamt)</option>
+                    <option value="fam:Ratzlaff">👪 Familie Ratzlaff (gesamt)</option>
+                </optgroup>
+                <optgroup label="Familie Schattkowski">
+                    <option value="Schattkowski">Schattkowski (allgemein)</option>
+                    <option>Schattkowski Luka</option>
+                    <option>Schattkowski Dieter</option>
+                </optgroup>
+                <optgroup label="Familie Ratzlaff">
+                    <option value="Ratzlaff">Ratzlaff (allgemein)</option>
+                    <option>Ratzlaff Holger</option>
+                    <option>Ratzlaff Miri</option>
+                    <option>Ratzlaff Elena</option>
+                </optgroup>
                 <option>Gemeinschaft</option>
             </select>
         </div>
@@ -144,7 +156,7 @@
                             <option>Jährlich</option>
                         </select>
                     </div>
-                    <div><label>Bezahlt von</label><select id="von"><option>Schattkowski</option><option>Ratzlaff</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option><option>Gemeinschaft</option></select></div>
+                    <div><label>Bezahlt von</label><select id="von"><optgroup label="Familie Schattkowski"><option value="Schattkowski">Schattkowski (allgemein)</option><option>Schattkowski Luka</option><option>Schattkowski Dieter</option></optgroup><optgroup label="Familie Ratzlaff"><option value="Ratzlaff">Ratzlaff (allgemein)</option><option>Ratzlaff Holger</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></optgroup><option>Gemeinschaft</option></select></div>
                     <div><label>Beleg</label><input type="file" id="beleg-file" accept="image/*,application/pdf"></div>
                     <div class="full-width"><label>Kommentar</label><textarea id="kommentar"></textarea></div>
                 </div>
@@ -172,7 +184,7 @@
                             <input type="checkbox" id="i-4" name="i-obj" value="App4"><label for="i-4">App4</label>
                         </div>
                     </div>
-                    <div class="form-group"><label>Erhalten</label><select id="i-von"><option>Schattkowski</option><option>Ratzlaff</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option><option>Gemeinschaft</option></select></div>
+                    <div class="form-group"><label>Erhalten</label><select id="i-von"><optgroup label="Familie Schattkowski"><option value="Schattkowski">Schattkowski (allgemein)</option><option>Schattkowski Luka</option><option>Schattkowski Dieter</option></optgroup><optgroup label="Familie Ratzlaff"><option value="Ratzlaff">Ratzlaff (allgemein)</option><option>Ratzlaff Holger</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></optgroup><option>Gemeinschaft</option></select></div>
                     <div class="full-width"><label>Beschreibung</label><textarea id="i-desc"></textarea></div>
                 </div>
                 <button type="submit" class="submit-btn" id="btn-save-einnahmen">Speichern</button>
@@ -188,7 +200,7 @@
                 <div class="form-grid">
                     <div class="form-group"><label>Stunden</label><input type="number" id="h-stunden" step="0.5" required></div>
                     <div class="form-group"><label>Datum</label><input type="date" id="h-datum" required></div>
-                    <div class="form-group"><label>Person</label><select id="h-pers"><option>Schattkowski</option><option>Ratzlaff</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></select></div>
+                    <div class="form-group"><label>Person</label><select id="h-pers"><optgroup label="Familie Schattkowski"><option value="Schattkowski">Schattkowski (allgemein)</option><option>Schattkowski Luka</option><option>Schattkowski Dieter</option></optgroup><optgroup label="Familie Ratzlaff"><option value="Ratzlaff">Ratzlaff (allgemein)</option><option>Ratzlaff Holger</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></optgroup></select></div>
                     <div class="full-width">
                         <label>Objekte (Mehrfachauswahl)</label>
                         <div class="checkbox-group">
@@ -217,7 +229,7 @@
                     <div class="form-group"><label>Fällig am</label><input type="date" id="task-due" required></div>
                     <div class="form-group">
                         <label>Zuständig</label>
-                        <select id="task-pers"><option>Schattkowski</option><option>Ratzlaff</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option><option selected>Offen / Nicht zugewiesen</option></select>
+                        <select id="task-pers"><optgroup label="Familie Schattkowski"><option value="Schattkowski">Schattkowski (allgemein)</option><option>Schattkowski Luka</option><option>Schattkowski Dieter</option></optgroup><optgroup label="Familie Ratzlaff"><option value="Ratzlaff">Ratzlaff (allgemein)</option><option>Ratzlaff Holger</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></optgroup><option selected>Offen / Nicht zugewiesen</option></select>
                     </div>
                     <div class="form-group">
                         <label>Priorität</label>
@@ -618,6 +630,14 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-indigo-50 p-4 rounded shadow-sm border border-indigo-200 h-80">
+                    <h3 class="font-bold mb-2 text-center">👪 Schattkowski vs. Ratzlaff – Geld</h3>
+                    <canvas id="chart-family-money"></canvas>
+                </div>
+                <div class="bg-indigo-50 p-4 rounded shadow-sm border border-indigo-200 h-80">
+                    <h3 class="font-bold mb-2 text-center">👪 Schattkowski vs. Ratzlaff – Arbeitsstunden</h3>
+                    <canvas id="chart-family-hours"></canvas>
+                </div>
                 <div class="bg-gray-50 p-4 rounded shadow-sm border h-80">
                     <h3 class="font-bold mb-2 text-center">Cashflow Trend (Monatlich)</h3>
                     <canvas id="chart-cashflow"></canvas>
@@ -653,6 +673,93 @@
             </div>
         </div>
 
+        <!-- ABRECHNUNG SCHATTKOWSKI <-> RATZLAFF -->
+        <div id="view-settlement" class="view">
+            <div class="mb-4 border-b pb-4">
+                <h2 class="text-2xl font-bold text-gray-800">⚖️ Abrechnung Schattkowski ↔ Ratzlaff</h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    Kosten und Einnahmen werden <strong>50/50</strong> geteilt. Einträge einzelner Personen (z.B. „Schattkowski Luka“) zählen für ihre Familie.
+                    Einträge über <strong>„Gemeinschaft“</strong> sind bereits verrechnet und fließen nicht in den Ausgleich ein.
+                </p>
+            </div>
+
+            <div id="stl-setup-hint" class="hidden mb-4 p-3 bg-red-50 border border-red-300 rounded text-sm text-red-800">
+                <strong>⚠️ Datenbank noch nicht vorbereitet:</strong> Die Tabelle <code>abrechnungen</code> fehlt. Bitte zuerst das SQL-Skript
+                <code>supabase_migration_familien_abrechnung.sql</code> im Supabase SQL Editor ausführen. Die Berechnung unten ist eine Vorschau über <em>alle</em> Einträge.
+            </div>
+
+            <div class="flex flex-wrap gap-4 items-end bg-gray-100 p-4 rounded mb-6">
+                <div>
+                    <label class="text-sm">Ansicht</label>
+                    <select id="stl-mode" onchange="loadSettlement()" class="w-auto font-bold bg-white">
+                        <option value="offen">⏳ Offene Einträge (neue Abrechnung)</option>
+                    </select>
+                </div>
+                <div id="stl-bis-wrap">
+                    <label class="text-sm">Abrechnen bis einschließlich</label>
+                    <input type="date" id="stl-bis" onchange="loadSettlement()" class="w-auto bg-white">
+                </div>
+            </div>
+
+            <div id="stl-content"></div>
+
+            <h3 class="font-bold mt-10 mb-2">📚 Abgeschlossene Abrechnungen</h3>
+            <div class="overflow-x-auto">
+                <table id="t-abrechnungen">
+                    <thead>
+                        <tr>
+                            <th>Zeitraum</th>
+                            <th>Abgeschlossen am</th>
+                            <th>Einträge</th>
+                            <th>Ergebnis</th>
+                            <th>Kommentar</th>
+                            <th>Aktion</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- INTERNE ERSTATTUNG SCHATTKOWSKI -->
+            <div id="intern-wrap" class="hidden mt-12 p-4 border-2 border-amber-200 bg-amber-50/40 rounded-lg">
+                <h2 id="int-title" class="text-xl font-bold text-gray-800">🏠 Intern Schattkowski</h2>
+                <p class="text-sm text-gray-500 mt-1 mb-4">
+                    Private Erstattung innerhalb der Familie Schattkowski (z.B. Dieter erstattet Luka seine Kosten zu 100 %).
+                    Betrifft nur Einträge einzelner Personen – nicht „Schattkowski (allgemein)“ und nicht die Hauptperson selbst.
+                    <strong>Die Familienabrechnung mit Ratzlaff bleibt davon unberührt.</strong>
+                </p>
+                <div class="flex flex-wrap gap-4 items-end bg-gray-100 p-4 rounded mb-4">
+                    <div>
+                        <label class="text-sm">Ansicht</label>
+                        <select id="int-mode" onchange="loadIntern()" class="w-auto font-bold bg-white">
+                            <option value="offen">⏳ Offene Einträge (neue Erstattung)</option>
+                        </select>
+                    </div>
+                    <div id="int-bis-wrap">
+                        <label class="text-sm">Erstatten bis einschließlich</label>
+                        <input type="date" id="int-bis" onchange="loadIntern()" class="w-auto bg-white">
+                    </div>
+                </div>
+                <div id="int-content"></div>
+                <h3 class="font-bold mt-6 mb-2">📚 Abgeschlossene interne Erstattungen</h3>
+                <div class="overflow-x-auto">
+                    <table id="t-intern">
+                        <thead>
+                            <tr>
+                                <th>Zeitraum</th>
+                                <th>Abgeschlossen am</th>
+                                <th>Einträge</th>
+                                <th>Ergebnis</th>
+                                <th>Kommentar</th>
+                                <th>Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- VERLAUF (Tabellen) -->
         <div id="view-overview" class="view">
             <div class="flex justify-between items-center mb-4">
@@ -670,7 +777,9 @@
                             <th>Objekt<br><input type="text" onkeyup="filterTable('t-kosten', 2)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Intervall<br><input type="text" onkeyup="filterTable('t-kosten', 3)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Betrag<br><input type="text" onkeyup="filterTable('t-kosten', 4)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
-                            <th>Kommentar<br><input type="text" onkeyup="filterTable('t-kosten', 5)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                            <th>Bezahlt von<br><input type="text" onkeyup="filterTable('t-kosten', 5)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                            <th>Kommentar<br><input type="text" onkeyup="filterTable('t-kosten', 6)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                            <th>Abrechnung<br><input type="text" onkeyup="filterTable('t-kosten', 7)" placeholder="🔍 offen" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Beleg</th>
                             <th>Aktion</th>
                         </tr>
@@ -680,7 +789,7 @@
                         <tr>
                             <td colspan="4" class="text-right">Summe:</td>
                             <td id="sum-kosten">0.00€</td>
-                            <td colspan="3"></td>
+                            <td colspan="5"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -696,6 +805,7 @@
                             <th>Betrag<br><input type="text" onkeyup="filterTable('t-einnahmen', 2)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Erhalten<br><input type="text" onkeyup="filterTable('t-einnahmen', 3)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Info<br><input type="text" onkeyup="filterTable('t-einnahmen', 4)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                            <th>Abrechnung<br><input type="text" onkeyup="filterTable('t-einnahmen', 5)" placeholder="🔍 offen" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Aktion</th>
                         </tr>
                     </thead>
@@ -704,7 +814,7 @@
                         <tr>
                             <td colspan="2" class="text-right">Summe:</td>
                             <td id="sum-einnahmen">0.00€</td>
-                            <td colspan="3"></td>
+                            <td colspan="4"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -806,10 +916,17 @@
                     <div>
                         <label class="text-xs font-bold text-gray-700 block mb-1">Bezahlt von <span class="text-red-500">*</span></label>
                         <select id="pay-von" class="p-2 text-sm border rounded w-full">
-                            <option>Schattkowski</option>
-                            <option>Ratzlaff</option>
-                            <option>Ratzlaff Miri</option>
-                            <option>Ratzlaff Elena</option>
+                            <optgroup label="Familie Schattkowski">
+                                <option value="Schattkowski">Schattkowski (allgemein)</option>
+                                <option>Schattkowski Luka</option>
+                                <option>Schattkowski Dieter</option>
+                            </optgroup>
+                            <optgroup label="Familie Ratzlaff">
+                                <option value="Ratzlaff">Ratzlaff (allgemein)</option>
+                                <option>Ratzlaff Holger</option>
+                                <option>Ratzlaff Miri</option>
+                                <option>Ratzlaff Elena</option>
+                            </optgroup>
                             <option>Gemeinschaft</option>
                         </select>
                     </div>
@@ -968,12 +1085,526 @@
             if (a === 'cleaning') {
                 loadCleaningData();
             }
+            if (a === 'settlement') {
+                loadSettlement();
+            }
         }
 
         async function handleLogout() { 
             sessionStorage.removeItem('campo_demo_mode');
             try { await supabaseClient.auth.signOut(); } catch(e){}
             window.location.href = 'index.html'; 
+        }
+
+        // --- FAMILIEN-LOGIK ---
+        // Die Familie ist immer das erste Wort im Namen ("Schattkowski Luka" -> "Schattkowski").
+        // "Gemeinschaft" (gemeinsames Konto) gehört keiner Familie und ist bereits 50/50 verrechnet.
+        const FAMILIEN = ['Schattkowski', 'Ratzlaff'];
+        function familieVon(name) {
+            const f = (name || '').trim().split(' ')[0];
+            return FAMILIEN.includes(f) ? f : null;
+        }
+        // --- INTERNE ERSTATTUNG SCHATTKOWSKI ---
+        // Die Hauptperson erstattet den anderen Schattkowski-Personen (z.B. Luka) ihre Kosten
+        // zu 100 % bzw. bekommt deren Einnahmen. Einträge von "Schattkowski (allgemein)" und der
+        // Hauptperson selbst brauchen keine interne Erstattung.
+        // Wenn Dieter wegfällt: auf null setzen -> der interne Bereich wird ausgeblendet.
+        const INTERN_HAUPTPERSON = 'Schattkowski Dieter';
+        function istInternRelevant(name) {
+            const n = (name || '').trim();
+            return !!INTERN_HAUPTPERSON && n.startsWith('Schattkowski ') && n !== INTERN_HAUPTPERSON;
+        }
+        const abrTyp = a => (a && a.typ) || 'familie';
+
+        function applyPersFilter(q, col, persFilter) {
+            if (persFilter === 'alle') return q;
+            if (persFilter.startsWith('fam:')) return q.like(col, `${persFilter.substring(4)}%`);
+            return q.eq(col, persFilter);
+        }
+        function eur(v) {
+            return (Number(v) || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+        function escHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Abrechnungen (id -> Datensatz), für die Status-Spalte in den Tabellen
+        let abrechnungMap = {};
+        async function loadAbrechnungMap() {
+            try {
+                const { data, error } = await supabaseClient.from('abrechnungen').select('*').order('zeitraum_bis', { ascending: false });
+                abrechnungMap = {};
+                if (!error && data) data.forEach(a => abrechnungMap[a.id] = a);
+                return error ? null : (data || []);
+            } catch (e) {
+                console.warn("Abrechnungen laden fehlgeschlagen:", e);
+                return null;
+            }
+        }
+
+        // ==========================================
+        // --- ABRECHNUNG SCHATTKOWSKI <-> RATZLAFF ---
+        // ==========================================
+        let stlState = null;
+
+        function fmtDate(d) { return d ? new Date(d + (d.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('de-DE') : '–'; }
+        function isoDate(dt) {
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+        function addDays(iso, n) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoDate(d); }
+        const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
+
+        // Kernberechnung. Ausgleich > 0: Ratzlaff zahlt an Schattkowski, < 0: umgekehrt.
+        function berechneAbrechnung(kData, eData, sData) {
+            const fam = {};
+            FAMILIEN.forEach(f => fam[f] = { k: 0, e: 0, s: 0, personen: {} });
+            const gem = { k: 0, e: 0 };
+            const unbekannt = [];
+
+            const add = (name, feld, betrag, eintrag) => {
+                const f = familieVon(name);
+                if (f) {
+                    fam[f][feld] += betrag;
+                    const p = fam[f].personen[name] = fam[f].personen[name] || { k: 0, e: 0, s: 0 };
+                    p[feld] += betrag;
+                } else if ((name || '').trim() === 'Gemeinschaft') {
+                    if (feld !== 's') gem[feld] += betrag;
+                } else if (feld !== 's') {
+                    unbekannt.push(eintrag);
+                }
+            };
+            (kData || []).forEach(d => add(d.bezahlt_von, 'k', Number(d.betrag) || 0, d));
+            (eData || []).forEach(d => add(d.erhalten_von, 'e', Number(d.betrag) || 0, d));
+            (sData || []).forEach(d => add(d.person, 's', Number(d.stunden) || 0, d));
+
+            const S = fam.Schattkowski, R = fam.Ratzlaff;
+            const ausgleich = r2(((S.k - R.k) - (S.e - R.e)) / 2);
+            const gewinnAnteil = r2(((S.e + R.e) - (S.k + R.k)) / 2);
+            return { fam, gem, unbekannt, ausgleich, gewinnAnteil };
+        }
+
+        function ausgleichText(betrag) {
+            if (Math.abs(betrag) < 0.005) return '✅ Ausgeglichen – niemand muss etwas zahlen';
+            return betrag > 0 ? `Ratzlaff zahlt ${eur(betrag)} an Schattkowski` : `Schattkowski zahlt ${eur(-betrag)} an Ratzlaff`;
+        }
+
+        async function loadSettlement() {
+            const content = document.getElementById('stl-content');
+            content.innerHTML = '<p class="text-gray-400 py-6 text-center">Lade Abrechnung…</p>';
+
+            const alle = await loadAbrechnungMap();
+            const setupOk = alle !== null;
+            const list = setupOk ? alle.filter(a => abrTyp(a) === 'familie') : null;
+            document.getElementById('stl-setup-hint').classList.toggle('hidden', setupOk);
+            loadIntern(alle);
+
+            // Auswahl "Ansicht" befüllen (Auswahl beibehalten)
+            const modeSel = document.getElementById('stl-mode');
+            const prev = modeSel.value || 'offen';
+            modeSel.innerHTML = '<option value="offen">⏳ Offene Einträge (neue Abrechnung)</option>' +
+                (list || []).map(a => `<option value="${a.id}">✅ Abrechnung ${fmtDate(a.zeitraum_von)} – ${fmtDate(a.zeitraum_bis)}</option>`).join('');
+            modeSel.value = [...modeSel.options].some(o => o.value === prev) ? prev : 'offen';
+            const mode = modeSel.value;
+            renderAbrechnungenTable(list || []);
+
+            const bisEl = document.getElementById('stl-bis');
+            if (!bisEl.value) bisEl.value = isoDate(new Date());
+            document.getElementById('stl-bis-wrap').classList.toggle('hidden', mode !== 'offen');
+
+            let von = null, bis, gespeichert = null;
+            let qK = supabaseClient.from('kosten').select('*').order('datum', { ascending: true });
+            let qE = supabaseClient.from('einnahmen').select('*').order('datum', { ascending: true });
+            if (mode === 'offen') {
+                bis = bisEl.value;
+                if (setupOk) { qK = qK.is('abrechnung_id', null); qE = qE.is('abrechnung_id', null); }
+                qK = qK.lte('datum', bis); qE = qE.lte('datum', bis);
+                // Stunden-Zeitraum: ab Tag nach der letzten Abrechnung
+                if (list && list.length > 0) von = addDays(list[0].zeitraum_bis, 1);
+            } else {
+                gespeichert = abrechnungMap[mode];
+                von = gespeichert.zeitraum_von; bis = gespeichert.zeitraum_bis;
+                qK = qK.eq('abrechnung_id', mode); qE = qE.eq('abrechnung_id', mode);
+            }
+
+            let qS = supabaseClient.from('stunden').select('*').lte('datum', bis);
+            if (von) qS = qS.gte('datum', von);
+
+            const [rK, rE, rS] = await Promise.all([qK, qE, qS]);
+            if (rK.error || rE.error) {
+                content.innerHTML = `<p class="text-red-600 font-bold">Fehler beim Laden: ${escHtml((rK.error || rE.error).message)}</p>`;
+                return;
+            }
+            const kData = rK.data || [], eData = rE.data || [], sData = (!rS.error && rS.data) ? rS.data : [];
+            const calc = berechneAbrechnung(kData, eData, sData);
+
+            // Zeitraum "von" für offene Abrechnung = ältester enthaltener Eintrag
+            if (mode === 'offen') {
+                const daten = [...kData, ...eData].map(d => d.datum).sort();
+                if (daten.length) von = (!von || daten[0] < von) ? daten[0] : von;
+            }
+
+            stlState = { mode, von, bis, calc, kCount: kData.length, eCount: eData.length, setupOk };
+            content.innerHTML = renderSettlementHtml(calc, kData, eData, { mode, von, bis, gespeichert, setupOk });
+        }
+
+        function renderSettlementHtml(calc, kData, eData, ctx) {
+            const { fam, gem, unbekannt, ausgleich, gewinnAnteil } = calc;
+            const S = fam.Schattkowski, R = fam.Ratzlaff;
+            const anzahl = kData.length + eData.length;
+            let h = '';
+
+            h += `<p class="text-sm text-gray-600 mb-3">Zeitraum: <strong>${fmtDate(ctx.von)} – ${fmtDate(ctx.bis)}</strong> · ${kData.length} Kosten, ${eData.length} Einnahmen</p>`;
+
+            if (ctx.gespeichert && Math.abs(r2(ctx.gespeichert.ausgleich_betrag) - ausgleich) >= 0.01) {
+                h += `<div class="mb-4 p-3 bg-amber-50 border border-amber-300 rounded text-sm text-amber-900">
+                    ⚠️ Beim Abschluss wurde <strong>${escHtml(ausgleichText(Number(ctx.gespeichert.ausgleich_betrag)))}</strong> festgehalten.
+                    Die zugeordneten Einträge ergeben heute ein anderes Ergebnis – vermutlich wurden sie nachträglich geändert.</div>`;
+            }
+
+            if (anzahl === 0) {
+                h += `<div class="p-6 text-center text-gray-500 bg-gray-50 rounded border">Keine ${ctx.mode === 'offen' ? 'offenen ' : ''}Kosten oder Einnahmen in diesem Zeitraum.</div>`;
+                return h;
+            }
+
+            // Ergebnis-Karte
+            const farbe = Math.abs(ausgleich) < 0.005 ? 'green' : 'indigo';
+            h += `<div class="p-5 mb-6 rounded-lg border-2 border-${farbe}-300 bg-${farbe}-50 text-center">
+                    <p class="text-xs uppercase font-bold text-${farbe}-600">Ergebnis Familienausgleich</p>
+                    <p class="text-2xl md:text-3xl font-black text-${farbe}-900 mt-1">${escHtml(ausgleichText(ausgleich))}</p>
+                    <p class="text-xs text-gray-600 mt-2">Danach hat jede Familie ihren 50 %-Anteil am Ergebnis: <strong>${eur(gewinnAnteil)}</strong></p>
+                  </div>`;
+
+            // Familien-Tabelle
+            const netS = S.k - S.e, netR = R.k - R.e;
+            const saldo = v => `<span class="font-black ${v >= 0 ? 'text-green-700' : 'text-red-700'}">${v >= 0 ? '+' : ''}${eur(v)}</span>`;
+            h += `<h3 class="font-bold mb-2">👪 Familien (50/50)</h3>
+                <div class="overflow-x-auto mb-6"><table>
+                    <thead><tr><th></th><th class="text-right">Schattkowski</th><th class="text-right">Ratzlaff</th></tr></thead>
+                    <tbody>
+                        <tr><td>Kosten bezahlt</td><td class="text-right">${eur(S.k)}</td><td class="text-right">${eur(R.k)}</td></tr>
+                        <tr><td>Einnahmen erhalten</td><td class="text-right">${eur(S.e)}</td><td class="text-right">${eur(R.e)}</td></tr>
+                        <tr><td>Netto ausgelegt (Kosten − Einnahmen)</td><td class="text-right">${eur(netS)}</td><td class="text-right">${eur(netR)}</td></tr>
+                        <tr><td>Soll-Anteil 50 %</td><td class="text-right">${eur((netS + netR) / 2)}</td><td class="text-right">${eur((netS + netR) / 2)}</td></tr>
+                        <tr class="bg-gray-50"><td class="font-bold">Saldo (+ bekommt / − zahlt)</td><td class="text-right">${saldo(ausgleich)}</td><td class="text-right">${saldo(-ausgleich)}</td></tr>
+                    </tbody>
+                </table></div>`;
+
+            // Innerhalb der Familie
+            h += `<h3 class="font-bold mb-1">👤 Ausgleich innerhalb der Familie</h3>
+                  <p class="text-xs text-gray-500 mb-2">Wer privat bezahlt hat, bekommt das zu 100 % von seiner Familienseite zurück. Wer Einnahmen persönlich erhalten hat, gibt sie an die Familie ab.</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">`;
+            FAMILIEN.forEach(f => {
+                const personen = Object.entries(fam[f].personen).sort((a, b) => a[0].localeCompare(b[0]));
+                h += `<div class="border rounded p-3 bg-gray-50"><p class="font-bold mb-1">Familie ${f}</p>`;
+                if (personen.filter(([n, p]) => p.k || p.e).length === 0) {
+                    h += `<p class="text-xs text-gray-400">Keine Einträge.</p>`;
+                } else {
+                    h += `<table class="text-sm"><thead><tr><th>Name</th><th class="text-right">Kosten</th><th class="text-right">Einnahmen</th><th class="text-right">Ausgleich</th></tr></thead><tbody>`;
+                    personen.filter(([n, p]) => p.k || p.e).forEach(([name, p]) => {
+                        const allgemein = name.trim() === f;
+                        const diff = p.k - p.e;
+                        let txt;
+                        if (allgemein) txt = '<span class="text-gray-400 text-xs">Familienkasse</span>';
+                        else if (Math.abs(diff) < 0.005) txt = '–';
+                        else txt = diff > 0 ? `<span class="text-green-700 font-bold">bekommt ${eur(diff)}</span>` : `<span class="text-red-700 font-bold">gibt ${eur(-diff)} ab</span>`;
+                        h += `<tr><td>${escHtml(allgemein ? f + ' (allgemein)' : name)}</td><td class="text-right">${eur(p.k)}</td><td class="text-right">${eur(p.e)}</td><td class="text-right">${txt}</td></tr>`;
+                    });
+                    h += `</tbody></table>`;
+                }
+                h += `</div>`;
+            });
+            h += `</div>`;
+
+            // Gemeinschaft & Unbekannt
+            if (gem.k || gem.e) {
+                h += `<div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-900">
+                    🏦 <strong>Gemeinschaft:</strong> Kosten ${eur(gem.k)}, Einnahmen ${eur(gem.e)} – bereits je 50 % verrechnet, nicht im Ausgleich enthalten.</div>`;
+            }
+            if (unbekannt.length) {
+                h += `<div class="mb-4 p-3 bg-red-50 border border-red-300 rounded text-sm text-red-800">
+                    ⚠️ <strong>${unbekannt.length} Eintrag/Einträge ohne Familien-Zuordnung</strong> (werden nicht verrechnet):
+                    ${unbekannt.map(d => escHtml(`${fmtDate(d.datum)} ${d.titel || d.beschreibung || ''} (${d.bezahlt_von || d.erhalten_von || 'leer'}, ${eur(d.betrag)})`)).join('; ')}</div>`;
+            }
+
+            // Stunden
+            const sumS = S.s + R.s;
+            h += `<h3 class="font-bold mb-2">⏰ Arbeitsstunden im Zeitraum</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">`;
+            FAMILIEN.forEach(f => {
+                const pct = sumS ? Math.round(fam[f].s / sumS * 100) : 0;
+                const details = Object.entries(fam[f].personen).filter(([n, p]) => p.s).map(([n, p]) => `${escHtml(n.trim() === f ? f + ' (allgemein)' : n)}: ${p.s.toFixed(1)} h`).join(' · ');
+                h += `<div class="border rounded p-3"><div class="flex justify-between font-bold"><span>${f}</span><span>${fam[f].s.toFixed(1)} h (${pct} %)</span></div>
+                        <div class="w-full bg-gray-200 rounded h-3 mt-2"><div class="h-3 rounded ${f === 'Schattkowski' ? 'bg-blue-500' : 'bg-purple-500'}" style="width:${pct}%"></div></div>
+                        <p class="text-xs text-gray-500 mt-1">${details || 'Keine Stunden erfasst'}</p></div>`;
+            });
+            h += `</div>`;
+
+            // Enthaltene Einträge
+            const zeilen = [
+                ...kData.map(d => ({ datum: d.datum, art: 'Kosten', text: d.titel, wer: d.bezahlt_von, betrag: -d.betrag })),
+                ...eData.map(d => ({ datum: d.datum, art: 'Einnahme', text: d.beschreibung, wer: d.erhalten_von, betrag: d.betrag }))
+            ].sort((a, b) => a.datum.localeCompare(b.datum));
+            h += `<details class="mb-6 border rounded"><summary class="cursor-pointer p-3 font-bold bg-gray-50">📄 Enthaltene Einträge anzeigen (${zeilen.length})</summary>
+                    <div class="overflow-x-auto p-2"><table class="text-sm"><thead><tr><th>Datum</th><th>Art</th><th>Beschreibung</th><th>Wer</th><th class="text-right">Betrag</th></tr></thead><tbody>
+                    ${zeilen.map(z => `<tr><td>${fmtDate(z.datum)}</td><td>${z.art}</td><td>${escHtml(z.text || '-')}</td><td>${escHtml(z.wer || '-')}</td><td class="text-right ${z.betrag < 0 ? 'text-red-700' : 'text-green-700'}">${eur(z.betrag)}</td></tr>`).join('')}
+                    </tbody></table></div></details>`;
+
+            // Abschließen
+            if (ctx.mode === 'offen' && ctx.setupOk && !currentUser.isAdmin) {
+                h += `<p class="text-xs text-gray-500 italic">Abschließen kann nur der Admin.</p>`;
+            }
+            if (ctx.mode === 'offen' && ctx.setupOk && currentUser.isAdmin) {
+                h += `<div class="p-4 border-2 border-emerald-300 bg-emerald-50 rounded-lg">
+                        <p class="font-bold text-emerald-900 mb-1">Abrechnung abschließen</p>
+                        <p class="text-xs text-emerald-800 mb-3">Alle ${anzahl} oben aufgeführten Einträge werden als „abgerechnet“ markiert. Es wird nichts gelöscht – über „Rückgängig“ kann die Markierung jederzeit wieder entfernt werden.</p>
+                        <input type="text" id="stl-kommentar" placeholder="Kommentar, z.B. 'Überwiesen am 05.01.2027'" class="mb-3 bg-white">
+                        <button onclick="abrechnungAbschliessen()" class="submit-btn">✅ Abrechnung bis ${fmtDate(ctx.bis)} abschließen</button>
+                      </div>`;
+            }
+            return h;
+        }
+
+        function renderAbrechnungenTable(list) {
+            const tbody = document.querySelector('#t-abrechnungen tbody');
+            if (!tbody) return;
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-400 py-4">Noch keine Abrechnung abgeschlossen</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(a => `
+                <tr>
+                    <td class="whitespace-nowrap">${fmtDate(a.zeitraum_von)} – ${fmtDate(a.zeitraum_bis)}</td>
+                    <td>${a.erstellt_am ? new Date(a.erstellt_am).toLocaleDateString('de-DE') : '-'}</td>
+                    <td>${a.anzahl_eintraege ?? '-'}</td>
+                    <td class="font-bold">${escHtml(ausgleichText(Number(a.ausgleich_betrag)))}</td>
+                    <td>${escHtml(a.kommentar || '-')}</td>
+                    <td class="whitespace-nowrap">
+                        <button onclick="document.getElementById('stl-mode').value='${a.id}'; loadSettlement(); window.scrollTo({top:0,behavior:'smooth'});" class="bg-blue-600 text-white px-2 py-1 rounded text-xs">Anzeigen</button>
+                        ${currentUser.isAdmin ? `<button onclick="abrechnungRueckgaengig('${a.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1">Rückgängig</button>` : ''}
+                    </td>
+                </tr>`).join('');
+        }
+
+        async function abrechnungAbschliessen() {
+            const s = stlState;
+            if (!s || s.mode !== 'offen' || !s.setupOk || !currentUser.isAdmin) return;
+            const anzahl = s.kCount + s.eCount;
+            if (!confirm(`Abrechnung ${fmtDate(s.von)} – ${fmtDate(s.bis)} abschließen?\n\n${ausgleichText(s.calc.ausgleich)}\n\n${anzahl} Einträge werden als "abgerechnet" markiert.`)) return;
+
+            const S = s.calc.fam.Schattkowski, R = s.calc.fam.Ratzlaff;
+            const { data: abr, error: insErr } = await supabaseClient.from('abrechnungen').insert([{
+                typ: 'familie',
+                zeitraum_von: s.von,
+                zeitraum_bis: s.bis,
+                kosten_schattkowski: r2(S.k), kosten_ratzlaff: r2(R.k),
+                einnahmen_schattkowski: r2(S.e), einnahmen_ratzlaff: r2(R.e),
+                ausgleich_betrag: s.calc.ausgleich,
+                anzahl_eintraege: anzahl,
+                kommentar: (document.getElementById('stl-kommentar')?.value || '').trim() || null,
+                user_id: currentUser.id
+            }]).select().single();
+            if (insErr || !abr) { alert('Fehler beim Anlegen der Abrechnung: ' + (insErr?.message || 'unbekannt')); return; }
+
+            const uK = await supabaseClient.from('kosten').update({ abrechnung_id: abr.id }).is('abrechnung_id', null).lte('datum', s.bis).select('id');
+            const uE = await supabaseClient.from('einnahmen').update({ abrechnung_id: abr.id }).is('abrechnung_id', null).lte('datum', s.bis).select('id');
+            const nK = uK.data ? uK.data.length : 0, nE = uE.data ? uE.data.length : 0;
+
+            if (uK.error || uE.error || nK !== s.kCount || nE !== s.eCount) {
+                // Sicher zurückrollen: Markierungen entfernen und Abrechnung löschen
+                await supabaseClient.from('kosten').update({ abrechnung_id: null }).eq('abrechnung_id', abr.id);
+                await supabaseClient.from('einnahmen').update({ abrechnung_id: null }).eq('abrechnung_id', abr.id);
+                await supabaseClient.from('abrechnungen').delete().eq('id', abr.id);
+                alert(`Abrechnung wurde NICHT abgeschlossen (nichts verändert).\n\nErwartet: ${s.kCount} Kosten / ${s.eCount} Einnahmen\nMarkiert: ${nK} / ${nE}\n${(uK.error || uE.error)?.message || ''}\n\nMögliche Ursachen: In der Zwischenzeit wurden Einträge geändert (Seite neu laden) oder die Supabase-Rechte (RLS) erlauben kein Ändern fremder Einträge.`);
+                loadSettlement();
+                return;
+            }
+            alert(`✅ Abrechnung abgeschlossen!\n\n${ausgleichText(s.calc.ausgleich)}`);
+            document.getElementById('stl-mode').value = abr.id;
+            await loadSettlement();
+        }
+
+        async function abrechnungRueckgaengig(id) {
+            const a = abrechnungMap[id];
+            if (!a || !currentUser.isAdmin) return;
+            const intern = abrTyp(a) !== 'familie';
+            const art = intern ? 'Interne Erstattung' : 'Abrechnung';
+            if (!confirm(`${art} ${fmtDate(a.zeitraum_von)} – ${fmtDate(a.zeitraum_bis)} rückgängig machen?\n\nDie Einträge bleiben vollständig erhalten und werden wieder als "offen" geführt.`)) return;
+            const { error } = await supabaseClient.from('abrechnungen').delete().eq('id', id);
+            if (error) { alert('Fehler: ' + error.message); return; }
+            document.getElementById(intern ? 'int-mode' : 'stl-mode').value = 'offen';
+            await loadSettlement();
+        }
+
+        // ==========================================
+        // --- INTERNE ERSTATTUNG SCHATTKOWSKI (Hauptperson <-> z.B. Luka) ---
+        // Unabhängig von der Familienabrechnung: ändert nichts an den Familiensummen.
+        // ==========================================
+        let intState = null;
+
+        async function loadIntern(alle) {
+            const wrap = document.getElementById('intern-wrap');
+            if (!wrap) return;
+            wrap.classList.toggle('hidden', !INTERN_HAUPTPERSON || !currentUser.isAdmin);
+            if (!INTERN_HAUPTPERSON || !currentUser.isAdmin) return;
+            if (alle === undefined) alle = await loadAbrechnungMap();
+            const setupOk = alle !== null;
+            const list = setupOk ? alle.filter(a => abrTyp(a) === 'intern_schattkowski') : [];
+            const content = document.getElementById('int-content');
+            document.getElementById('int-title').innerText = `🏠 Intern Schattkowski: ${INTERN_HAUPTPERSON.replace('Schattkowski ', '')} ↔ übrige Personen`;
+
+            const modeSel = document.getElementById('int-mode');
+            const prev = modeSel.value || 'offen';
+            modeSel.innerHTML = '<option value="offen">⏳ Offene Einträge (neue Erstattung)</option>' +
+                list.map(a => `<option value="${a.id}">✅ Erstattung ${fmtDate(a.zeitraum_von)} – ${fmtDate(a.zeitraum_bis)}</option>`).join('');
+            modeSel.value = [...modeSel.options].some(o => o.value === prev) ? prev : 'offen';
+            const mode = modeSel.value;
+            renderInternTable(list);
+
+            const bisEl = document.getElementById('int-bis');
+            if (!bisEl.value) bisEl.value = isoDate(new Date());
+            document.getElementById('int-bis-wrap').classList.toggle('hidden', mode !== 'offen');
+
+            if (!setupOk) {
+                content.innerHTML = '<p class="text-sm text-red-700">Erst nach Ausführen des SQL-Skripts verfügbar.</p>';
+                return;
+            }
+
+            let qK = supabaseClient.from('kosten').select('*').like('bezahlt_von', 'Schattkowski %').neq('bezahlt_von', INTERN_HAUPTPERSON).order('datum', { ascending: true });
+            let qE = supabaseClient.from('einnahmen').select('*').like('erhalten_von', 'Schattkowski %').neq('erhalten_von', INTERN_HAUPTPERSON).order('datum', { ascending: true });
+            let bis, gespeichert = null;
+            if (mode === 'offen') {
+                bis = bisEl.value;
+                qK = qK.is('intern_abrechnung_id', null).lte('datum', bis);
+                qE = qE.is('intern_abrechnung_id', null).lte('datum', bis);
+            } else {
+                gespeichert = abrechnungMap[mode];
+                bis = gespeichert.zeitraum_bis;
+                qK = qK.eq('intern_abrechnung_id', mode); qE = qE.eq('intern_abrechnung_id', mode);
+            }
+            const [rK, rE] = await Promise.all([qK, qE]);
+            if (rK.error || rE.error) {
+                content.innerHTML = `<p class="text-red-600 font-bold">Fehler beim Laden: ${escHtml((rK.error || rE.error).message)}</p>`;
+                return;
+            }
+            const kData = (rK.data || []).filter(d => istInternRelevant(d.bezahlt_von));
+            const eData = (rE.data || []).filter(d => istInternRelevant(d.erhalten_von));
+
+            const personen = {};
+            kData.forEach(d => { const p = personen[d.bezahlt_von.trim()] = personen[d.bezahlt_von.trim()] || { k: 0, e: 0 }; p.k += Number(d.betrag) || 0; });
+            eData.forEach(d => { const p = personen[d.erhalten_von.trim()] = personen[d.erhalten_von.trim()] || { k: 0, e: 0 }; p.e += Number(d.betrag) || 0; });
+            const sumK = r2(kData.reduce((s, d) => s + (Number(d.betrag) || 0), 0));
+            const sumE = r2(eData.reduce((s, d) => s + (Number(d.betrag) || 0), 0));
+            const betrag = r2(sumK - sumE);
+            const daten = [...kData, ...eData].map(d => d.datum).sort();
+            const von = mode === 'offen' ? (daten[0] || null) : gespeichert.zeitraum_von;
+
+            intState = { mode, von, bis, betrag, sumK, sumE, kIds: kData.map(d => d.id), eIds: eData.map(d => d.id) };
+
+            const haupt = INTERN_HAUPTPERSON.replace('Schattkowski ', '');
+            const txtFor = (name, v) => {
+                const n = name.replace('Schattkowski ', '');
+                if (Math.abs(v) < 0.005) return '✅ Ausgeglichen';
+                return v > 0 ? `${haupt} erstattet ${n} ${eur(v)}` : `${n} gibt ${eur(-v)} an ${haupt}`;
+            };
+
+            let h = `<p class="text-sm text-gray-600 mb-3">Zeitraum: <strong>${fmtDate(von)} – ${fmtDate(bis)}</strong> · ${kData.length} Kosten, ${eData.length} Einnahmen</p>`;
+            if (kData.length + eData.length === 0) {
+                content.innerHTML = h + `<div class="p-4 text-center text-gray-500 bg-white rounded border">Keine ${mode === 'offen' ? 'offenen ' : ''}Einträge für die interne Erstattung.</div>`;
+                return;
+            }
+            h += `<div class="overflow-x-auto mb-4"><table class="text-sm bg-white"><thead><tr><th>Person</th><th class="text-right">Kosten</th><th class="text-right">Einnahmen</th><th class="text-right">Ergebnis</th></tr></thead><tbody>`;
+            Object.entries(personen).sort((a, b) => a[0].localeCompare(b[0])).forEach(([name, p]) => {
+                h += `<tr><td>${escHtml(name)}</td><td class="text-right">${eur(p.k)}</td><td class="text-right">${eur(p.e)}</td><td class="text-right font-bold">${escHtml(txtFor(name, r2(p.k - p.e)))}</td></tr>`;
+            });
+            h += `</tbody></table></div>`;
+
+            const zeilen = [
+                ...kData.map(d => ({ datum: d.datum, art: 'Kosten', text: d.titel, wer: d.bezahlt_von, betrag: -d.betrag })),
+                ...eData.map(d => ({ datum: d.datum, art: 'Einnahme', text: d.beschreibung, wer: d.erhalten_von, betrag: d.betrag }))
+            ].sort((a, b) => a.datum.localeCompare(b.datum));
+            h += `<details class="mb-4 border rounded bg-white"><summary class="cursor-pointer p-3 font-bold">📄 Enthaltene Einträge anzeigen (${zeilen.length})</summary>
+                    <div class="overflow-x-auto p-2"><table class="text-sm"><thead><tr><th>Datum</th><th>Art</th><th>Beschreibung</th><th>Wer</th><th class="text-right">Betrag</th><th>Familienabrechnung</th></tr></thead><tbody>
+                    ${[...kData.map(d => ['Kosten', d]), ...eData.map(d => ['Einnahme', d])].sort((a, b) => a[1].datum.localeCompare(b[1].datum)).map(([art, d]) => {
+                        const b = art === 'Kosten' ? -d.betrag : d.betrag;
+                        return `<tr><td>${fmtDate(d.datum)}</td><td>${art}</td><td>${escHtml(d.titel || d.beschreibung || '-')}</td><td>${escHtml(d.bezahlt_von || d.erhalten_von || '-')}</td><td class="text-right ${b < 0 ? 'text-red-700' : 'text-green-700'}">${eur(b)}</td><td>${d.abrechnung_id ? '✅ abgerechnet' : '⏳ offen'}</td></tr>`;
+                    }).join('')}
+                    </tbody></table></div></details>`;
+
+            if (mode === 'offen') {
+                if (!currentUser.isAdmin) {
+                    h += `<p class="text-xs text-gray-500 italic">Abschließen kann nur der Admin.</p>`;
+                } else {
+                    h += `<div class="p-4 border-2 border-amber-300 bg-amber-50 rounded-lg">
+                            <p class="font-bold text-amber-900 mb-1">Interne Erstattung abschließen: ${escHtml(Math.abs(betrag) < 0.005 ? 'ausgeglichen' : (betrag > 0 ? `${haupt} erstattet insgesamt ${eur(betrag)}` : `insgesamt ${eur(-betrag)} an ${haupt}`))}</p>
+                            <p class="text-xs text-amber-800 mb-3">Die ${zeilen.length} Einträge werden als „intern erstattet“ markiert. Die Familienabrechnung mit Ratzlaff bleibt davon unberührt. Rückgängig jederzeit möglich.</p>
+                            <input type="text" id="int-kommentar" placeholder="Kommentar, z.B. 'Bar übergeben am 10.12.2026'" class="mb-3 bg-white">
+                            <button onclick="internAbschliessen()" class="submit-btn">✅ Interne Erstattung bis ${fmtDate(bis)} abschließen</button>
+                          </div>`;
+                }
+            }
+            content.innerHTML = h;
+        }
+
+        function renderInternTable(list) {
+            const tbody = document.querySelector('#t-intern tbody');
+            if (!tbody) return;
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-400 py-4">Noch keine interne Erstattung abgeschlossen</td></tr>';
+                return;
+            }
+            const haupt = (INTERN_HAUPTPERSON || '').replace('Schattkowski ', '');
+            tbody.innerHTML = list.map(a => {
+                const v = Number(a.ausgleich_betrag) || 0;
+                const txt = Math.abs(v) < 0.005 ? '✅ Ausgeglichen' : (v > 0 ? `${haupt} erstattet ${eur(v)}` : `an ${haupt}: ${eur(-v)}`);
+                return `<tr>
+                    <td class="whitespace-nowrap">${fmtDate(a.zeitraum_von)} – ${fmtDate(a.zeitraum_bis)}</td>
+                    <td>${a.erstellt_am ? new Date(a.erstellt_am).toLocaleDateString('de-DE') : '-'}</td>
+                    <td>${a.anzahl_eintraege ?? '-'}</td>
+                    <td class="font-bold">${escHtml(txt)}</td>
+                    <td>${escHtml(a.kommentar || '-')}</td>
+                    <td class="whitespace-nowrap">
+                        <button onclick="document.getElementById('int-mode').value='${a.id}'; loadIntern();" class="bg-blue-600 text-white px-2 py-1 rounded text-xs">Anzeigen</button>
+                        ${currentUser.isAdmin ? `<button onclick="abrechnungRueckgaengig('${a.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1">Rückgängig</button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function internAbschliessen() {
+            const s = intState;
+            if (!s || s.mode !== 'offen' || !currentUser.isAdmin) return;
+            const anzahl = s.kIds.length + s.eIds.length;
+            if (!anzahl) return;
+            if (!confirm(`Interne Erstattung ${fmtDate(s.von)} – ${fmtDate(s.bis)} abschließen?\n\n${anzahl} Einträge werden als "intern erstattet" markiert.`)) return;
+
+            const { data: abr, error: insErr } = await supabaseClient.from('abrechnungen').insert([{
+                typ: 'intern_schattkowski',
+                zeitraum_von: s.von,
+                zeitraum_bis: s.bis,
+                kosten_schattkowski: s.sumK,
+                einnahmen_schattkowski: s.sumE,
+                ausgleich_betrag: s.betrag,
+                anzahl_eintraege: anzahl,
+                kommentar: (document.getElementById('int-kommentar')?.value || '').trim() || null,
+                user_id: currentUser.id
+            }]).select().single();
+            if (insErr || !abr) { alert('Fehler beim Anlegen: ' + (insErr?.message || 'unbekannt')); return; }
+
+            const leer = { data: [], error: null };
+            const uK = s.kIds.length ? await supabaseClient.from('kosten').update({ intern_abrechnung_id: abr.id }).in('id', s.kIds).is('intern_abrechnung_id', null).select('id') : leer;
+            const uE = s.eIds.length ? await supabaseClient.from('einnahmen').update({ intern_abrechnung_id: abr.id }).in('id', s.eIds).is('intern_abrechnung_id', null).select('id') : leer;
+            const nK = uK.data ? uK.data.length : 0, nE = uE.data ? uE.data.length : 0;
+
+            if (uK.error || uE.error || nK !== s.kIds.length || nE !== s.eIds.length) {
+                await supabaseClient.from('kosten').update({ intern_abrechnung_id: null }).eq('intern_abrechnung_id', abr.id);
+                await supabaseClient.from('einnahmen').update({ intern_abrechnung_id: null }).eq('intern_abrechnung_id', abr.id);
+                await supabaseClient.from('abrechnungen').delete().eq('id', abr.id);
+                alert(`Interne Erstattung wurde NICHT abgeschlossen (nichts verändert).\n\nErwartet: ${s.kIds.length} Kosten / ${s.eIds.length} Einnahmen\nMarkiert: ${nK} / ${nE}\n${(uK.error || uE.error)?.message || ''}`);
+                loadIntern();
+                return;
+            }
+            alert('✅ Interne Erstattung abgeschlossen!');
+            document.getElementById('int-mode').value = abr.id;
+            await loadIntern();
         }
 
         // --- DATEN LADEN ---
@@ -987,34 +1618,36 @@
             let sData = [];
             let tData = [];
 
+            await loadAbrechnungMap();
+
             // KOSTEN
             try {
                 let qK = supabaseClient.from('kosten').select('*').order('datum', {ascending: false});
                 if(objFilter !== 'alle') qK = qK.ilike('objekt', `%${objFilter}%`);
                 if(jahrFilter !== 'alle') qK = qK.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
-                if(persFilter !== 'alle') qK = qK.eq('bezahlt_von', persFilter);
+                qK = applyPersFilter(qK, 'bezahlt_von', persFilter);
                 const resK = await qK;
                 if (!resK.error && resK.data) kData = resK.data;
             } catch(e) { console.warn("Kosten laden offline:", e); }
-            renderTable('t-kosten', kData, ['datum', 'titel', 'objekt', 'intervall', 'betrag', 'kommentar', 'beleg_url'], 'kosten');
+            renderTable('t-kosten', kData, ['datum', 'titel', 'objekt', 'intervall', 'betrag', 'bezahlt_von', 'kommentar', 'abrechnung_id', 'beleg_url'], 'kosten');
 
             // EINNAHMEN
             try {
                 let qE = supabaseClient.from('einnahmen').select('*').order('datum', {ascending: false});
                 if(objFilter !== 'alle') qE = qE.ilike('objekt', `%${objFilter}%`);
                 if(jahrFilter !== 'alle') qE = qE.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
-                if(persFilter !== 'alle') qE = qE.eq('erhalten_von', persFilter);
+                qE = applyPersFilter(qE, 'erhalten_von', persFilter);
                 const resE = await qE;
                 if (!resE.error && resE.data) eData = resE.data;
             } catch(e) { console.warn("Einnahmen laden offline:", e); }
-            renderTable('t-einnahmen', eData, ['datum', 'objekt', 'betrag', 'erhalten_von', 'beschreibung'], 'einnahmen');
+            renderTable('t-einnahmen', eData, ['datum', 'objekt', 'betrag', 'erhalten_von', 'beschreibung', 'abrechnung_id'], 'einnahmen');
 
             // STUNDEN
             try {
                 let qS = supabaseClient.from('stunden').select('*').order('datum', {ascending: false});
                 if(objFilter !== 'alle') qS = qS.ilike('objekt', `%${objFilter}%`);
                 if(jahrFilter !== 'alle') qS = qS.gte('datum', `${jahrFilter}-01-01`).lte('datum', `${jahrFilter}-12-31`);
-                if(persFilter !== 'alle') qS = qS.eq('person', persFilter);
+                qS = applyPersFilter(qS, 'person', persFilter);
                 const resS = await qS;
                 if (!resS.error && resS.data) sData = resS.data;
             } catch(e) { console.warn("Stunden laden offline:", e); }
@@ -1024,7 +1657,7 @@
             try {
                 let qT = supabaseClient.from('aufgaben').select('*').order('faelligkeit', {ascending: true});
                 if(objFilter !== 'alle') qT = qT.ilike('objekt', `%${objFilter}%`);
-                if(persFilter !== 'alle') qT = qT.eq('person', persFilter);
+                qT = applyPersFilter(qT, 'person', persFilter);
                 const resT = await qT;
                 if (!resT.error && resT.data) tData = resT.data;
             } catch(e) { console.warn("Aufgaben laden offline:", e); }
@@ -1261,6 +1894,17 @@
 
             if(!document.getElementById('view-table').classList.contains('active')) return;
 
+            // 0. Familienvergleich Schattkowski vs. Ratzlaff (Personen werden ihrer Familie zugerechnet)
+            const famK = { Schattkowski: 0, Ratzlaff: 0 }, famE = { Schattkowski: 0, Ratzlaff: 0 }, famS = { Schattkowski: 0, Ratzlaff: 0 };
+            kData.forEach(d => { const f = familieVon(d.bezahlt_von); if (f) famK[f] += d.betrag; });
+            eData.forEach(d => { const f = familieVon(d.erhalten_von); if (f) famE[f] += d.betrag; });
+            sData.forEach(d => { const f = familieVon(d.person); if (f) famS[f] += d.stunden; });
+            renderChart('chart-family-money', 'bar', '€', FAMILIEN, null, null, [
+                { label: 'Kosten bezahlt', data: FAMILIEN.map(f => famK[f]), backgroundColor: '#e74c3c' },
+                { label: 'Einnahmen erhalten', data: FAMILIEN.map(f => famE[f]), backgroundColor: '#27ae60' }
+            ]);
+            renderChart('chart-family-hours', 'bar', 'Stunden', FAMILIEN, FAMILIEN.map(f => famS[f]), ['#3498db', '#9b59b6']);
+
             // 1. Cashflow Trend (Monatlich)
             const months = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
             const monthlyE = new Array(12).fill(0);
@@ -1355,6 +1999,18 @@
                         if(c === 'betrag') return `<td>${row[c].toFixed(2)}€</td>`;
                         if(c === 'objekt') return `<td><b>${row[c] || '-'}</b></td>`;
                         if(c === 'datum') return `<td>${new Date(row[c]).toLocaleDateString('de-DE')}</td>`;
+                        if(c === 'abrechnung_id') {
+                            const a = row[c] ? abrechnungMap[row[c]] : null;
+                            let badge = row[c]
+                                ? `<span class="text-xs font-bold text-green-700 bg-green-50 border border-green-200 rounded px-1.5 py-0.5">✅ abgerechnet${a ? ' bis ' + new Date(a.zeitraum_bis).toLocaleDateString('de-DE') : ''}</span>`
+                                : `<span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">⏳ offen</span>`;
+                            if (currentUser.isAdmin && istInternRelevant(row.bezahlt_von || row.erhalten_von)) {
+                                badge += row.intern_abrechnung_id
+                                    ? `<br><span class="text-xs text-green-700">🏠 intern erstattet</span>`
+                                    : `<br><span class="text-xs text-amber-700">🏠 intern offen</span>`;
+                            }
+                            return `<td class="whitespace-nowrap">${badge}</td>`;
+                        }
                         return `<td>${row[c] || '-'}</td>`;
                     }).join('')}
                     <td>
@@ -1518,6 +2174,12 @@
         }
 
         async function deleteEntry(type, id) {
+            if (type === 'kosten' || type === 'einnahmen') {
+                const { data: row } = await supabaseClient.from(type).select('*').eq('id', id).single();
+                if (row && (row.abrechnung_id || row.intern_abrechnung_id)) {
+                    if (!confirm("⚠️ Dieser Eintrag ist bereits ABGERECHNET bzw. intern erstattet.\n\nWenn du ihn löschst, stimmt die abgeschlossene Abrechnung nicht mehr mit den Einträgen überein.\n\nTrotzdem löschen?")) return;
+                }
+            }
             if(!confirm("Möchten Sie diesen Eintrag wirklich löschen?")) return;
             
             // Debugging: Protokolliere den Versuch
@@ -1609,6 +2271,9 @@
         async function editEntry(type, id) {
             const { data } = await supabaseClient.from(type).select('*').eq('id', id).single();
             if (!data) return;
+            if ((type === 'kosten' || type === 'einnahmen') && (data.abrechnung_id || data.intern_abrechnung_id)) {
+                if (!confirm("⚠️ Dieser Eintrag ist bereits ABGERECHNET bzw. intern erstattet.\n\nÄnderungen an Betrag oder Person verändern nachträglich das Ergebnis der abgeschlossenen Abrechnung.\n\nTrotzdem bearbeiten?")) return;
+            }
 
             if(type === 'kosten') {
                 zeigeAnsicht('form');
