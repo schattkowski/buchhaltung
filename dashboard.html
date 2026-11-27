@@ -124,6 +124,14 @@
             <form id="expense-form">
                 <input type="hidden" id="edit-id-kosten">
                 <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Art</label>
+                        <select id="k-art">
+                            <option value="kosten">Kosten</option>
+                            <option value="einlage">💰 Einlage Gemeinschaftskonto</option>
+                        </select>
+                        <small class="text-gray-500">Einlage = Überweisung einer Familie aufs Gemeinschaftskonto (zählt in der Abrechnung für die Familie, aber nicht als Kosten in der Analyse).</small>
+                    </div>
                     <div class="form-group"><label>Titel</label><input type="text" id="titel" required></div>
                     <div class="form-group"><label>Betrag (€)</label><input type="number" id="betrag" step="0.01" required></div>
                     <div class="form-group"><label>Datum</label><input type="date" id="datum" required></div>
@@ -1115,6 +1123,10 @@
             return !!INTERN_HAUPTPERSON && n.startsWith('Schattkowski ') && n !== INTERN_HAUPTPERSON;
         }
         const abrTyp = a => (a && a.typ) || 'familie';
+        // Einlage = Überweisung einer Familie aufs Gemeinschaftskonto (Tabelle kosten, art = 'einlage').
+        // Zählt in der Abrechnung für die Familie, aber NICHT als Kosten in Analyse/Bilanz.
+        const istEinlage = d => !!d && d.art === 'einlage';
+        let artSpalteVorhanden = false;
 
         function applyPersFilter(q, col, persFilter) {
             if (persFilter === 'alle') return q;
@@ -1155,17 +1167,19 @@
         const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
 
         // Kernberechnung. Ausgleich > 0: Ratzlaff zahlt an Schattkowski, < 0: umgekehrt.
+        // k = Kosten, l = Einlagen aufs Gemeinschaftskonto, e = Einnahmen, s = Stunden
+        // Ausgleich = ((K_S − K_R) + (L_S − L_R) − (E_S − E_R)) / 2
         function berechneAbrechnung(kData, eData, sData) {
             const fam = {};
-            FAMILIEN.forEach(f => fam[f] = { k: 0, e: 0, s: 0, personen: {} });
-            const gem = { k: 0, e: 0 };
+            FAMILIEN.forEach(f => fam[f] = { k: 0, l: 0, e: 0, s: 0, personen: {} });
+            const gem = { k: 0, l: 0, e: 0 };
             const unbekannt = [];
 
             const add = (name, feld, betrag, eintrag) => {
                 const f = familieVon(name);
                 if (f) {
                     fam[f][feld] += betrag;
-                    const p = fam[f].personen[name] = fam[f].personen[name] || { k: 0, e: 0, s: 0 };
+                    const p = fam[f].personen[name] = fam[f].personen[name] || { k: 0, l: 0, e: 0, s: 0 };
                     p[feld] += betrag;
                 } else if ((name || '').trim() === 'Gemeinschaft') {
                     if (feld !== 's') gem[feld] += betrag;
@@ -1173,12 +1187,12 @@
                     unbekannt.push(eintrag);
                 }
             };
-            (kData || []).forEach(d => add(d.bezahlt_von, 'k', Number(d.betrag) || 0, d));
+            (kData || []).forEach(d => add(d.bezahlt_von, istEinlage(d) ? 'l' : 'k', Number(d.betrag) || 0, d));
             (eData || []).forEach(d => add(d.erhalten_von, 'e', Number(d.betrag) || 0, d));
             (sData || []).forEach(d => add(d.person, 's', Number(d.stunden) || 0, d));
 
             const S = fam.Schattkowski, R = fam.Ratzlaff;
-            const ausgleich = r2(((S.k - R.k) - (S.e - R.e)) / 2);
+            const ausgleich = r2(((S.k - R.k) + (S.l - R.l) - (S.e - R.e)) / 2);
             const gewinnAnteil = r2(((S.e + R.e) - (S.k + R.k)) / 2);
             return { fam, gem, unbekannt, ausgleich, gewinnAnteil };
         }
@@ -1243,7 +1257,7 @@
                 if (daten.length) von = (!von || daten[0] < von) ? daten[0] : von;
             }
 
-            stlState = { mode, von, bis, calc, kCount: kData.length, eCount: eData.length, setupOk };
+            stlState = { mode, von, bis, calc, kCount: kData.length, eCount: eData.length, setupOk, kData, eData, gespeichert };
             content.innerHTML = renderSettlementHtml(calc, kData, eData, { mode, von, bis, gespeichert, setupOk });
         }
 
@@ -1251,9 +1265,11 @@
             const { fam, gem, unbekannt, ausgleich, gewinnAnteil } = calc;
             const S = fam.Schattkowski, R = fam.Ratzlaff;
             const anzahl = kData.length + eData.length;
+            const nLein = kData.filter(istEinlage).length;
             let h = '';
 
-            h += `<p class="text-sm text-gray-600 mb-3">Zeitraum: <strong>${fmtDate(ctx.von)} – ${fmtDate(ctx.bis)}</strong> · ${kData.length} Kosten, ${eData.length} Einnahmen</p>`;
+            h += `<div class="flex flex-wrap justify-between items-center gap-2 mb-3"><p class="text-sm text-gray-600">Zeitraum: <strong>${fmtDate(ctx.von)} – ${fmtDate(ctx.bis)}</strong> · ${kData.length - nLein} Kosten, ${nLein} Einlagen, ${eData.length} Einnahmen</p>
+                  ${anzahl ? `<button onclick="exportAbrechnungCSV()" class="bg-gray-700 text-white px-3 py-1 rounded text-xs font-bold">📥 CSV exportieren</button>` : ''}</div>`;
 
             if (ctx.gespeichert && Math.abs(r2(ctx.gespeichert.ausgleich_betrag) - ausgleich) >= 0.01) {
                 h += `<div class="mb-4 p-3 bg-amber-50 border border-amber-300 rounded text-sm text-amber-900">
@@ -1275,15 +1291,16 @@
                   </div>`;
 
             // Familien-Tabelle
-            const netS = S.k - S.e, netR = R.k - R.e;
+            const netS = S.k + S.l - S.e, netR = R.k + R.l - R.e;
             const saldo = v => `<span class="font-black ${v >= 0 ? 'text-green-700' : 'text-red-700'}">${v >= 0 ? '+' : ''}${eur(v)}</span>`;
             h += `<h3 class="font-bold mb-2">👪 Familien (50/50)</h3>
                 <div class="overflow-x-auto mb-6"><table>
                     <thead><tr><th></th><th class="text-right">Schattkowski</th><th class="text-right">Ratzlaff</th></tr></thead>
                     <tbody>
                         <tr><td>Kosten bezahlt</td><td class="text-right">${eur(S.k)}</td><td class="text-right">${eur(R.k)}</td></tr>
+                        <tr><td>💰 Einlagen Gemeinschaftskonto</td><td class="text-right">${eur(S.l)}</td><td class="text-right">${eur(R.l)}</td></tr>
                         <tr><td>Einnahmen erhalten</td><td class="text-right">${eur(S.e)}</td><td class="text-right">${eur(R.e)}</td></tr>
-                        <tr><td>Netto ausgelegt (Kosten − Einnahmen)</td><td class="text-right">${eur(netS)}</td><td class="text-right">${eur(netR)}</td></tr>
+                        <tr><td>Netto ausgelegt (Kosten + Einlagen − Einnahmen)</td><td class="text-right">${eur(netS)}</td><td class="text-right">${eur(netR)}</td></tr>
                         <tr><td>Soll-Anteil 50 %</td><td class="text-right">${eur((netS + netR) / 2)}</td><td class="text-right">${eur((netS + netR) / 2)}</td></tr>
                         <tr class="bg-gray-50"><td class="font-bold">Saldo (+ bekommt / − zahlt)</td><td class="text-right">${saldo(ausgleich)}</td><td class="text-right">${saldo(-ausgleich)}</td></tr>
                     </tbody>
@@ -1296,18 +1313,18 @@
             FAMILIEN.forEach(f => {
                 const personen = Object.entries(fam[f].personen).sort((a, b) => a[0].localeCompare(b[0]));
                 h += `<div class="border rounded p-3 bg-gray-50"><p class="font-bold mb-1">Familie ${f}</p>`;
-                if (personen.filter(([n, p]) => p.k || p.e).length === 0) {
+                if (personen.filter(([n, p]) => p.k || p.l || p.e).length === 0) {
                     h += `<p class="text-xs text-gray-400">Keine Einträge.</p>`;
                 } else {
-                    h += `<table class="text-sm"><thead><tr><th>Name</th><th class="text-right">Kosten</th><th class="text-right">Einnahmen</th><th class="text-right">Ausgleich</th></tr></thead><tbody>`;
-                    personen.filter(([n, p]) => p.k || p.e).forEach(([name, p]) => {
+                    h += `<table class="text-sm"><thead><tr><th>Name</th><th class="text-right">Kosten</th><th class="text-right">Einlagen</th><th class="text-right">Einnahmen</th><th class="text-right">Ausgleich</th></tr></thead><tbody>`;
+                    personen.filter(([n, p]) => p.k || p.l || p.e).forEach(([name, p]) => {
                         const allgemein = name.trim() === f;
-                        const diff = p.k - p.e;
+                        const diff = p.k + p.l - p.e;
                         let txt;
                         if (allgemein) txt = '<span class="text-gray-400 text-xs">Familienkasse</span>';
                         else if (Math.abs(diff) < 0.005) txt = '–';
                         else txt = diff > 0 ? `<span class="text-green-700 font-bold">bekommt ${eur(diff)}</span>` : `<span class="text-red-700 font-bold">gibt ${eur(-diff)} ab</span>`;
-                        h += `<tr><td>${escHtml(allgemein ? f + ' (allgemein)' : name)}</td><td class="text-right">${eur(p.k)}</td><td class="text-right">${eur(p.e)}</td><td class="text-right">${txt}</td></tr>`;
+                        h += `<tr><td>${escHtml(allgemein ? f + ' (allgemein)' : name)}</td><td class="text-right">${eur(p.k)}</td><td class="text-right">${eur(p.l)}</td><td class="text-right">${eur(p.e)}</td><td class="text-right">${txt}</td></tr>`;
                     });
                     h += `</tbody></table>`;
                 }
@@ -1316,9 +1333,9 @@
             h += `</div>`;
 
             // Gemeinschaft & Unbekannt
-            if (gem.k || gem.e) {
+            if (gem.k || gem.e || gem.l) {
                 h += `<div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-900">
-                    🏦 <strong>Gemeinschaft:</strong> Kosten ${eur(gem.k)}, Einnahmen ${eur(gem.e)} – bereits je 50 % verrechnet, nicht im Ausgleich enthalten.</div>`;
+                    🏦 <strong>Gemeinschaft:</strong> Kosten ${eur(gem.k)}, Einnahmen ${eur(gem.e)}${gem.l ? `, Einlagen ${eur(gem.l)}` : ''} – bereits je 50 % verrechnet, nicht im Ausgleich enthalten.</div>`;
             }
             if (unbekannt.length) {
                 h += `<div class="mb-4 p-3 bg-red-50 border border-red-300 rounded text-sm text-red-800">
@@ -1340,7 +1357,7 @@
 
             // Enthaltene Einträge
             const zeilen = [
-                ...kData.map(d => ({ datum: d.datum, art: 'Kosten', text: d.titel, wer: d.bezahlt_von, betrag: -d.betrag })),
+                ...kData.map(d => ({ datum: d.datum, art: istEinlage(d) ? '💰 Einlage' : 'Kosten', text: d.titel, wer: d.bezahlt_von, betrag: -d.betrag })),
                 ...eData.map(d => ({ datum: d.datum, art: 'Einnahme', text: d.beschreibung, wer: d.erhalten_von, betrag: d.betrag }))
             ].sort((a, b) => a.datum.localeCompare(b.datum));
             h += `<details class="mb-6 border rounded"><summary class="cursor-pointer p-3 font-bold bg-gray-50">📄 Enthaltene Einträge anzeigen (${zeilen.length})</summary>
@@ -1379,6 +1396,7 @@
                     <td>${escHtml(a.kommentar || '-')}</td>
                     <td class="whitespace-nowrap">
                         <button onclick="document.getElementById('stl-mode').value='${a.id}'; loadSettlement(); window.scrollTo({top:0,behavior:'smooth'});" class="bg-blue-600 text-white px-2 py-1 rounded text-xs">Anzeigen</button>
+                        <button onclick="csvAusVerlauf('stl','${a.id}')" class="bg-gray-700 text-white px-2 py-1 rounded text-xs ml-1">📥 CSV</button>
                         ${currentUser.isAdmin ? `<button onclick="abrechnungRueckgaengig('${a.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1">Rückgängig</button>` : ''}
                     </td>
                 </tr>`).join('');
@@ -1489,15 +1507,16 @@
             const eData = (rE.data || []).filter(d => istInternRelevant(d.erhalten_von));
 
             const personen = {};
-            kData.forEach(d => { const p = personen[d.bezahlt_von.trim()] = personen[d.bezahlt_von.trim()] || { k: 0, e: 0 }; p.k += Number(d.betrag) || 0; });
-            eData.forEach(d => { const p = personen[d.erhalten_von.trim()] = personen[d.erhalten_von.trim()] || { k: 0, e: 0 }; p.e += Number(d.betrag) || 0; });
+            kData.forEach(d => { const p = personen[d.bezahlt_von.trim()] = personen[d.bezahlt_von.trim()] || { k: 0, l: 0, e: 0 }; p[istEinlage(d) ? 'l' : 'k'] += Number(d.betrag) || 0; });
+            eData.forEach(d => { const p = personen[d.erhalten_von.trim()] = personen[d.erhalten_von.trim()] || { k: 0, l: 0, e: 0 }; p.e += Number(d.betrag) || 0; });
+            // Kosten und Einlagen werden zu 100 % erstattet (sumK = Kosten + Einlagen, wie bisher als "kosten_schattkowski" gespeichert)
             const sumK = r2(kData.reduce((s, d) => s + (Number(d.betrag) || 0), 0));
             const sumE = r2(eData.reduce((s, d) => s + (Number(d.betrag) || 0), 0));
             const betrag = r2(sumK - sumE);
             const daten = [...kData, ...eData].map(d => d.datum).sort();
             const von = mode === 'offen' ? (daten[0] || null) : gespeichert.zeitraum_von;
 
-            intState = { mode, von, bis, betrag, sumK, sumE, kIds: kData.map(d => d.id), eIds: eData.map(d => d.id) };
+            intState = { mode, von, bis, betrag, sumK, sumE, kIds: kData.map(d => d.id), eIds: eData.map(d => d.id), kData, eData, personen, gespeichert };
 
             const haupt = INTERN_HAUPTPERSON.replace('Schattkowski ', '');
             const txtFor = (name, v) => {
@@ -1506,25 +1525,27 @@
                 return v > 0 ? `${haupt} erstattet ${n} ${eur(v)}` : `${n} gibt ${eur(-v)} an ${haupt}`;
             };
 
-            let h = `<p class="text-sm text-gray-600 mb-3">Zeitraum: <strong>${fmtDate(von)} – ${fmtDate(bis)}</strong> · ${kData.length} Kosten, ${eData.length} Einnahmen</p>`;
+            const nLein = kData.filter(istEinlage).length;
+            let h = `<div class="flex flex-wrap justify-between items-center gap-2 mb-3"><p class="text-sm text-gray-600">Zeitraum: <strong>${fmtDate(von)} – ${fmtDate(bis)}</strong> · ${kData.length - nLein} Kosten, ${nLein} Einlagen, ${eData.length} Einnahmen</p>
+                ${kData.length + eData.length ? `<button onclick="exportInternCSV()" class="bg-gray-700 text-white px-3 py-1 rounded text-xs font-bold">📥 CSV exportieren</button>` : ''}</div>`;
             if (kData.length + eData.length === 0) {
                 content.innerHTML = h + `<div class="p-4 text-center text-gray-500 bg-white rounded border">Keine ${mode === 'offen' ? 'offenen ' : ''}Einträge für die interne Erstattung.</div>`;
                 return;
             }
-            h += `<div class="overflow-x-auto mb-4"><table class="text-sm bg-white"><thead><tr><th>Person</th><th class="text-right">Kosten</th><th class="text-right">Einnahmen</th><th class="text-right">Ergebnis</th></tr></thead><tbody>`;
+            h += `<div class="overflow-x-auto mb-4"><table class="text-sm bg-white"><thead><tr><th>Person</th><th class="text-right">Kosten</th><th class="text-right">Einlagen</th><th class="text-right">Einnahmen</th><th class="text-right">Ergebnis</th></tr></thead><tbody>`;
             Object.entries(personen).sort((a, b) => a[0].localeCompare(b[0])).forEach(([name, p]) => {
-                h += `<tr><td>${escHtml(name)}</td><td class="text-right">${eur(p.k)}</td><td class="text-right">${eur(p.e)}</td><td class="text-right font-bold">${escHtml(txtFor(name, r2(p.k - p.e)))}</td></tr>`;
+                h += `<tr><td>${escHtml(name)}</td><td class="text-right">${eur(p.k)}</td><td class="text-right">${eur(p.l)}</td><td class="text-right">${eur(p.e)}</td><td class="text-right font-bold">${escHtml(txtFor(name, r2(p.k + p.l - p.e)))}</td></tr>`;
             });
             h += `</tbody></table></div>`;
 
             const zeilen = [
-                ...kData.map(d => ({ datum: d.datum, art: 'Kosten', text: d.titel, wer: d.bezahlt_von, betrag: -d.betrag })),
+                ...kData.map(d => ({ datum: d.datum, art: istEinlage(d) ? '💰 Einlage' : 'Kosten', text: d.titel, wer: d.bezahlt_von, betrag: -d.betrag })),
                 ...eData.map(d => ({ datum: d.datum, art: 'Einnahme', text: d.beschreibung, wer: d.erhalten_von, betrag: d.betrag }))
             ].sort((a, b) => a.datum.localeCompare(b.datum));
             h += `<details class="mb-4 border rounded bg-white"><summary class="cursor-pointer p-3 font-bold">📄 Enthaltene Einträge anzeigen (${zeilen.length})</summary>
                     <div class="overflow-x-auto p-2"><table class="text-sm"><thead><tr><th>Datum</th><th>Art</th><th>Beschreibung</th><th>Wer</th><th class="text-right">Betrag</th><th>Familienabrechnung</th></tr></thead><tbody>
-                    ${[...kData.map(d => ['Kosten', d]), ...eData.map(d => ['Einnahme', d])].sort((a, b) => a[1].datum.localeCompare(b[1].datum)).map(([art, d]) => {
-                        const b = art === 'Kosten' ? -d.betrag : d.betrag;
+                    ${[...kData.map(d => [istEinlage(d) ? '💰 Einlage' : 'Kosten', d]), ...eData.map(d => ['Einnahme', d])].sort((a, b) => a[1].datum.localeCompare(b[1].datum)).map(([art, d]) => {
+                        const b = art !== 'Einnahme' ? -d.betrag : d.betrag;
                         return `<tr><td>${fmtDate(d.datum)}</td><td>${art}</td><td>${escHtml(d.titel || d.beschreibung || '-')}</td><td>${escHtml(d.bezahlt_von || d.erhalten_von || '-')}</td><td class="text-right ${b < 0 ? 'text-red-700' : 'text-green-700'}">${eur(b)}</td><td>${d.abrechnung_id ? '✅ abgerechnet' : '⏳ offen'}</td></tr>`;
                     }).join('')}
                     </tbody></table></div></details>`;
@@ -1563,6 +1584,7 @@
                     <td>${escHtml(a.kommentar || '-')}</td>
                     <td class="whitespace-nowrap">
                         <button onclick="document.getElementById('int-mode').value='${a.id}'; loadIntern();" class="bg-blue-600 text-white px-2 py-1 rounded text-xs">Anzeigen</button>
+                        <button onclick="csvAusVerlauf('int','${a.id}')" class="bg-gray-700 text-white px-2 py-1 rounded text-xs ml-1">📥 CSV</button>
                         ${currentUser.isAdmin ? `<button onclick="abrechnungRueckgaengig('${a.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1">Rückgängig</button>` : ''}
                     </td>
                 </tr>`;
@@ -1607,6 +1629,98 @@
             await loadIntern();
         }
 
+        // ==========================================
+        // --- CSV-EXPORT ABRECHNUNGEN (Excel: Semikolon, Dezimalkomma, UTF-8 mit BOM) ---
+        // ==========================================
+        function csvZelle(v) {
+            if (v === null || v === undefined) return '';
+            if (typeof v === 'number') return (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+            const s = String(v);
+            return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        function csvDownload(dateiname, zeilen) {
+            const text = '\uFEFF' + zeilen.map(z => z.map(csvZelle).join(';')).join('\r\n');
+            const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = dateiname.replace(/[^\w.\-]/g, '_');
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }
+        function csvEintraege(kData, eData, zaehltFn) {
+            const familieText = n => familieVon(n) || ((n || '').trim() === 'Gemeinschaft' ? 'Gemeinschaft' : '–');
+            const liste = [
+                ...kData.map(d => ({ d, art: istEinlage(d) ? 'Einlage' : 'Kosten', text: d.titel, wer: d.bezahlt_von })),
+                ...eData.map(d => ({ d, art: 'Einnahme', text: d.beschreibung, wer: d.erhalten_von }))
+            ].sort((a, b) => (a.d.datum || '').localeCompare(b.d.datum || ''));
+            return [
+                ['Datum', 'Art', 'Titel/Beschreibung', 'Objekt', 'Person', 'Familie', 'Betrag (€)', 'Zählt im Ausgleich'],
+                ...liste.map(x => [fmtDate(x.d.datum), x.art, x.text || '', x.d.objekt || '', x.wer || '', familieText(x.wer), Number(x.d.betrag) || 0, zaehltFn(x.wer) ? 'ja' : 'nein'])
+            ];
+        }
+        function csvKopf(titel, s) {
+            const g = s.gespeichert;
+            return [
+                [titel],
+                ['Status', s.mode === 'offen' ? 'Vorschau offene Einträge (noch nicht abgeschlossen)' : 'Abgeschlossen am ' + (g && g.erstellt_am ? new Date(g.erstellt_am).toLocaleDateString('de-DE') : '–')],
+                ['Zeitraum', `${fmtDate(s.von)} – ${fmtDate(s.bis)}`],
+                ['Exportiert am', new Date().toLocaleDateString('de-DE')],
+                ['Kommentar', (g && g.kommentar) || ''],
+                []
+            ];
+        }
+
+        function exportAbrechnungCSV() {
+            const s = stlState;
+            if (!s || !s.kData) { alert('Keine Abrechnung geladen.'); return; }
+            const { fam, gem, ausgleich } = s.calc;
+            const S = fam.Schattkowski, R = fam.Ratzlaff;
+            const z = csvKopf('Campo-Buchhaltung – Familienabrechnung Schattkowski / Ratzlaff', s);
+            z.push(['Zusammenfassung', 'Kosten (€)', 'Einlagen Gemeinschaftskonto (€)', 'Einnahmen (€)', 'Netto ausgelegt (€)', 'Ausgleich (+ bekommt / − zahlt) (€)']);
+            z.push(['Schattkowski', S.k, S.l, S.e, S.k + S.l - S.e, ausgleich]);
+            z.push(['Ratzlaff', R.k, R.l, R.e, R.k + R.l - R.e, -ausgleich]);
+            z.push(['Gemeinschaft (nicht im Ausgleich)', gem.k, gem.l, gem.e, '', '']);
+            z.push([]);
+            z.push(['Ergebnis', ausgleichText(ausgleich)]);
+            if (s.gespeichert && Math.abs(r2(s.gespeichert.ausgleich_betrag) - ausgleich) >= 0.01) {
+                z.push(['Hinweis', 'Beim Abschluss festgehalten: ' + ausgleichText(Number(s.gespeichert.ausgleich_betrag)) + ' (Einträge wurden nachträglich geändert)']);
+            }
+            z.push(['Formel', 'Ausgleich = ((Kosten S − Kosten R) + (Einlagen S − Einlagen R) − (Einnahmen S − Einnahmen R)) / 2']);
+            z.push([]);
+            z.push(...csvEintraege(s.kData, s.eData, n => !!familieVon(n)));
+            csvDownload(`Familienabrechnung_${s.von || 'start'}_bis_${s.bis}${s.mode === 'offen' ? '_Vorschau' : ''}.csv`, z);
+        }
+
+        function exportInternCSV() {
+            if (!currentUser.isAdmin) return;
+            const s = intState;
+            if (!s || !s.kData) { alert('Keine interne Erstattung geladen.'); return; }
+            const haupt = (INTERN_HAUPTPERSON || '').replace('Schattkowski ', '');
+            const z = csvKopf(`Campo-Buchhaltung – Interne Erstattung Schattkowski (${haupt} ↔ übrige Personen)`, s);
+            z.push(['Person', 'Kosten (€)', 'Einlagen Gemeinschaftskonto (€)', 'Einnahmen (€)', `Ergebnis (+ ${haupt} erstattet / − an ${haupt}) (€)`]);
+            Object.entries(s.personen).sort((a, b) => a[0].localeCompare(b[0])).forEach(([name, p]) => {
+                z.push([name, p.k, p.l, p.e, r2(p.k + p.l - p.e)]);
+            });
+            z.push([]);
+            const b = s.betrag;
+            z.push(['Ergebnis', Math.abs(b) < 0.005 ? 'Ausgeglichen' : (b > 0 ? `${haupt} erstattet insgesamt ${eur(b)}` : `insgesamt ${eur(-b)} an ${haupt}`)]);
+            z.push([]);
+            z.push(...csvEintraege(s.kData, s.eData, () => true));
+            csvDownload(`Interne_Erstattung_${s.von || 'start'}_bis_${s.bis}${s.mode === 'offen' ? '_Vorschau' : ''}.csv`, z);
+        }
+
+        async function csvAusVerlauf(bereich, id) {
+            if (bereich === 'int') {
+                document.getElementById('int-mode').value = id;
+                await loadIntern();
+                exportInternCSV();
+            } else {
+                document.getElementById('stl-mode').value = id;
+                await loadSettlement();
+                exportAbrechnungCSV();
+            }
+        }
+
         // --- DATEN LADEN ---
         async function loadAllData() {
             const objFilter = document.getElementById('f-obj').value;
@@ -1628,6 +1742,9 @@
                 qK = applyPersFilter(qK, 'bezahlt_von', persFilter);
                 const resK = await qK;
                 if (!resK.error && resK.data) kData = resK.data;
+                // Prüfen, ob die Spalte "art" (SQL supabase_einlagen.sql) schon existiert
+                if (kData.length) artSpalteVorhanden = ('art' in kData[0]);
+                else { const t = await supabaseClient.from('kosten').select('art').limit(1); artSpalteVorhanden = !t.error; }
             } catch(e) { console.warn("Kosten laden offline:", e); }
             renderTable('t-kosten', kData, ['datum', 'titel', 'objekt', 'intervall', 'betrag', 'bezahlt_von', 'kommentar', 'abrechnung_id', 'beleg_url'], 'kosten');
 
@@ -1882,6 +1999,9 @@
 
         let charts = {};
         function updateCharts(kData, eData, sData) {
+            // Einlagen aufs Gemeinschaftskonto sind keine Kosten -> aus Analyse und Bilanz herausnehmen
+            const lData = kData.filter(istEinlage);
+            kData = kData.filter(d => !istEinlage(d));
             // KPIs BERECHNEN
             const totalE = eData.reduce((s, d) => s + d.betrag, 0);
             const totalK = kData.reduce((s, d) => s + d.betrag, 0);
@@ -1899,8 +2019,11 @@
             kData.forEach(d => { const f = familieVon(d.bezahlt_von); if (f) famK[f] += d.betrag; });
             eData.forEach(d => { const f = familieVon(d.erhalten_von); if (f) famE[f] += d.betrag; });
             sData.forEach(d => { const f = familieVon(d.person); if (f) famS[f] += d.stunden; });
+            const famL = { Schattkowski: 0, Ratzlaff: 0 };
+            lData.forEach(d => { const f = familieVon(d.bezahlt_von); if (f) famL[f] += d.betrag; });
             renderChart('chart-family-money', 'bar', '€', FAMILIEN, null, null, [
                 { label: 'Kosten bezahlt', data: FAMILIEN.map(f => famK[f]), backgroundColor: '#e74c3c' },
+                { label: 'Einlagen Gemeinschaftskonto', data: FAMILIEN.map(f => famL[f]), backgroundColor: '#f1c40f' },
                 { label: 'Einnahmen erhalten', data: FAMILIEN.map(f => famE[f]), backgroundColor: '#27ae60' }
             ]);
             renderChart('chart-family-hours', 'bar', 'Stunden', FAMILIEN, FAMILIEN.map(f => famS[f]), ['#3498db', '#9b59b6']);
@@ -1993,8 +2116,9 @@
             headInputs.forEach(i => i.value = "");
 
             tbody.innerHTML = (data || []).map(row => `
-                <tr>
+                <tr${type === 'kosten' && istEinlage(row) ? ' data-einlage="1" class="bg-yellow-50"' : ''}>
                     ${cols.map(c => {
+                        if(c === 'titel' && type === 'kosten' && istEinlage(row)) return `<td><span class="text-xs font-bold text-yellow-800 bg-yellow-100 border border-yellow-300 rounded px-1.5 py-0.5 whitespace-nowrap">💰 Einlage</span> ${row[c] || ''}</td>`;
                         if(c === 'beleg_url') return `<td>${row[c] ? `<button onclick="openSecureFile('${row[c]}')" class="text-blue-500">📎</button>` : '-'}</td>`;
                         if(c === 'betrag') return `<td>${row[c].toFixed(2)}€</td>`;
                         if(c === 'objekt') return `<td><b>${row[c] || '-'}</b></td>`;
@@ -2105,17 +2229,19 @@
             else if (tableId === 't-einnahmen') { colIndex = 2; sumElemId = "sum-einnahmen"; }
             else if (tableId === 't-stunden') { colIndex = 3; sumElemId = "sum-stunden"; }
 
+            let einlagen = 0;
             rows.forEach(row => {
                 if (row.style.display !== 'none' && row.cells.length > colIndex && colIndex >= 0) {
                     const val = parseFloat(row.cells[colIndex].innerText.replace('€', '').replace(',', '.'));
-                    if (!isNaN(val)) total += val;
+                    if (isNaN(val)) return;
+                    if (row.dataset.einlage) einlagen += val; else total += val;
                 }
             });
 
             const elem = document.getElementById(sumElemId);
             if (elem) {
                 if (tableId === 't-stunden') elem.innerText = total.toFixed(1);
-                else elem.innerText = total.toFixed(2) + "€";
+                else elem.innerText = total.toFixed(2) + "€" + (einlagen ? ` (+ ${einlagen.toFixed(2)}€ Einlagen)` : '');
             }
         }
 
@@ -2232,9 +2358,16 @@
                 user_id: currentUser.id
             };
             if(finalFilePath) payload.beleg_url = finalFilePath;
+            const art = document.getElementById('k-art').value;
+            if (art === 'einlage' && !artSpalteVorhanden) {
+                alert('Einlagen können erst gespeichert werden, wenn das SQL-Skript "supabase_einlagen.sql" in Supabase ausgeführt wurde.');
+                return;
+            }
+            if (artSpalteVorhanden) payload.art = art;
 
             const { error } = id ? await supabaseClient.from('kosten').update(payload).eq('id', id) : await supabaseClient.from('kosten').insert([payload]);
             if(!error) { alert('Erfolgreich!'); cancelEdit('kosten'); loadAllData(); }
+            else alert('Fehler beim Speichern: ' + error.message);
         };
 
         document.getElementById('income-form').onsubmit = async (e) => {
@@ -2278,6 +2411,7 @@
             if(type === 'kosten') {
                 zeigeAnsicht('form');
                 document.getElementById('edit-id-kosten').value = data.id;
+                document.getElementById('k-art').value = istEinlage(data) ? 'einlage' : 'kosten';
                 document.getElementById('titel').value = data.titel;
                 document.getElementById('betrag').value = data.betrag;
                 document.getElementById('datum').value = data.datum;
