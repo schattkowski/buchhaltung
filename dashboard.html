@@ -126,7 +126,7 @@
                 <div class="form-grid">
                     <div class="form-group full-width">
                         <label>Art</label>
-                        <select id="k-art">
+                        <select id="k-art" onchange="kostenArtUmschalten()">
                             <option value="kosten">Kosten</option>
                             <option value="einlage">💰 Einlage Gemeinschaftskonto</option>
                         </select>
@@ -135,7 +135,7 @@
                     <div class="form-group"><label>Titel</label><input type="text" id="titel" required></div>
                     <div class="form-group"><label>Betrag (€)</label><input type="number" id="betrag" step="0.01" required></div>
                     <div class="form-group"><label>Datum</label><input type="date" id="datum" required></div>
-                    <div class="form-group">
+                    <div class="form-group nur-kosten">
                         <label>Kategorie</label>
                         <select id="kategorie">
                             <option>Nebenkosten</option>
@@ -144,7 +144,7 @@
                             <option>Sonstiges</option>
                         </select>
                     </div>
-                    <div class="full-width">
+                    <div class="full-width nur-kosten">
                         <label>Objekte (Mehrfachauswahl)</label>
                         <div class="checkbox-group">
                             <input type="checkbox" id="k-a" name="obj" value="Allgemein"><label for="k-a">Allgemein</label>
@@ -155,7 +155,7 @@
                             <input type="checkbox" id="k-4" name="obj" value="App4"><label for="k-4">App4</label>
                         </div>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group nur-kosten">
                         <label>Intervall</label>
                         <select id="intervall">
                             <option>Einmalig</option>
@@ -1127,6 +1127,20 @@
         // Zählt in der Abrechnung für die Familie, aber NICHT als Kosten in Analyse/Bilanz.
         const istEinlage = d => !!d && d.art === 'einlage';
         let artSpalteVorhanden = false;
+
+        // Kostenformular: Bei "Einlage" sind Kategorie, Objekte und Intervall ohne Bedeutung -> ausblenden
+        function kostenArtUmschalten() {
+            const einlage = document.getElementById('k-art').value === 'einlage';
+            document.querySelectorAll('#expense-form .nur-kosten').forEach(el => el.classList.toggle('hidden', einlage));
+            document.getElementById('titel').required = !einlage;
+            document.getElementById('titel').placeholder = einlage ? 'leer = „Einlage Gemeinschaftskonto“' : '';
+            const kat = document.getElementById('kategorie');
+            if (!einlage && !kat.value) kat.selectedIndex = 0;
+            const bearbeiten = !!document.getElementById('edit-id-kosten').value;
+            document.getElementById('form-title-kosten').innerText = einlage
+                ? (bearbeiten ? 'Einlage bearbeiten' : 'Neue Einlage')
+                : (bearbeiten ? 'Kosten bearbeiten' : 'Neue Kosten');
+        }
 
         function applyPersFilter(q, col, persFilter) {
             if (persFilter === 'alle') return q;
@@ -2364,6 +2378,12 @@
                 return;
             }
             if (artSpalteVorhanden) payload.art = art;
+            if (art === 'einlage') {
+                payload.kategorie = 'Einlage';
+                payload.objekt = '';
+                payload.intervall = 'Einmalig';
+                if (!payload.titel.trim()) payload.titel = 'Einlage Gemeinschaftskonto';
+            }
 
             const { error } = id ? await supabaseClient.from('kosten').update(payload).eq('id', id) : await supabaseClient.from('kosten').insert([payload]);
             if(!error) { alert('Erfolgreich!'); cancelEdit('kosten'); loadAllData(); }
@@ -2422,6 +2442,7 @@
                 const objs = (data.objekt || "").split(', ');
                 document.querySelectorAll('input[name="obj"]').forEach(cb => cb.checked = objs.includes(cb.value));
                 document.getElementById('form-title-kosten').innerText = "Kosten bearbeiten";
+                kostenArtUmschalten();
                 document.getElementById('btn-cancel-kosten').classList.remove('hidden');
             } else if(type === 'einnahmen') {
                 zeigeAnsicht('income');
@@ -2501,6 +2522,7 @@
                 document.getElementById('form-title-kosten').innerText = "Neue Kosten";
                 document.getElementById('btn-cancel-kosten').classList.add('hidden');
                 document.querySelectorAll('input[name="obj"]').forEach(cb => cb.checked = false);
+                kostenArtUmschalten();
             } else if(type === 'einnahmen') {
                 document.getElementById('income-form').reset();
                 document.getElementById('edit-id-einnahmen').value = "";
