@@ -59,6 +59,14 @@
         }
         .close-modal { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; color: #666; }
         .close-modal:hover { color: #000; }
+        /* FOTOS / BELEGE */
+        .foto-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .foto-thumb { position: relative; width: 84px; height: 84px; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; background: #f8f8f8; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .foto-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .foto-thumb.foto-neu { border: 2px dashed #3498db; }
+        .foto-thumb .foto-name { position: absolute; bottom: 0; left: 0; right: 0; font-size: 9px; background: rgba(255,255,255,.85); padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .foto-x { position: absolute; top: 3px; right: 3px; background: rgba(220,38,38,.92); color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; line-height: 22px; padding: 0; cursor: pointer; text-align: center; }
+        .foto-galerie .foto-thumb { width: 100%; height: 200px; }
     </style>
 </head>
 <body class="opacity-0 transition-opacity duration-300" id="body-content">
@@ -80,6 +88,7 @@
         <button class="nav-btn" id="nav-hours" onclick="zeigeAnsicht('hours')">⏰ Stunden</button>
         <button class="nav-btn" id="nav-tasks" onclick="zeigeAnsicht('tasks')">✅ Aufgaben</button>
         <button class="nav-btn" id="nav-cleaning" onclick="zeigeAnsicht('cleaning')">🧹 Reinigung</button>
+        <button class="nav-btn" id="nav-protokoll" onclick="zeigeAnsicht('protokoll')">📜 Protokoll</button>
         <button class="nav-btn" id="nav-overview" onclick="zeigeAnsicht('overview')">📋 Verlauf</button>
         <button class="nav-btn" id="nav-table" onclick="zeigeAnsicht('table')">📊 Analyse</button>
         <button class="nav-btn" id="nav-settlement" onclick="zeigeAnsicht('settlement')">⚖️ Abrechnung</button>
@@ -165,7 +174,11 @@
                         </select>
                     </div>
                     <div><label>Bezahlt von</label><select id="von"><optgroup label="Familie Schattkowski"><option value="Schattkowski">Schattkowski (allgemein)</option><option>Schattkowski Luka</option><option>Schattkowski Dieter</option></optgroup><optgroup label="Familie Ratzlaff"><option value="Ratzlaff">Ratzlaff (allgemein)</option><option>Ratzlaff Holger</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></optgroup><option>Gemeinschaft</option></select></div>
-                    <div><label>Beleg</label><input type="file" id="beleg-file" accept="image/*,application/pdf"></div>
+                    <div class="full-width">
+                        <label>Belege / Fotos (mehrere möglich)</label>
+                        <input type="file" id="k-files" accept="image/*,application/pdf" multiple onchange="fotosHinzufuegen('k', this)">
+                        <div id="k-vorschau" class="foto-liste"></div>
+                    </div>
                     <div class="full-width"><label>Kommentar</label><textarea id="kommentar"></textarea></div>
                 </div>
                 <button type="submit" class="submit-btn" id="btn-save-kosten">Speichern</button>
@@ -221,6 +234,11 @@
                         </div>
                     </div>
                     <div class="full-width"><label>Tätigkeit</label><textarea id="h-desc"></textarea></div>
+                    <div class="full-width">
+                        <label>Fotos (mehrere möglich)</label>
+                        <input type="file" id="h-files" accept="image/*,application/pdf" multiple onchange="fotosHinzufuegen('h', this)">
+                        <div id="h-vorschau" class="foto-liste"></div>
+                    </div>
                 </div>
                 <button type="submit" class="submit-btn" id="btn-save-stunden">Speichern</button>
                 <button type="button" onclick="cancelEdit('stunden')" id="btn-cancel-stunden" class="hidden mt-2 text-red-500 w-full font-bold">Abbrechen</button>
@@ -268,11 +286,27 @@
                             <option value="jahr">Jährlich</option>
                         </select>
                     </div>
+                    <div class="form-group">
+                        <label>Geschätzte Kosten (€)</label>
+                        <input type="number" id="task-kosten" step="0.01" min="0" placeholder="Material + Arbeitslohn">
+                        <small class="text-gray-500">Material + Arbeitslohn zusammen</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Geschätzter Aufwand (Std.)</label>
+                        <input type="number" id="task-stunden" step="0.5" min="0" placeholder="z.B. 4">
+                    </div>
                     <div class="full-width"><label>Details</label><textarea id="task-desc"></textarea></div>
+                    <div class="full-width">
+                        <label>Fotos (was muss gemacht werden?)</label>
+                        <input type="file" id="t-files" accept="image/*,application/pdf" multiple onchange="fotosHinzufuegen('t', this)">
+                        <div id="t-vorschau" class="foto-liste"></div>
+                    </div>
                 </div>
                 <button type="submit" class="submit-btn">Aufgabe speichern</button>
                 <button type="button" onclick="cancelEdit('aufgaben')" id="btn-cancel-tasks" class="hidden mt-2 text-red-500 w-full font-bold">Abbrechen</button>
             </form>
+
+            <div id="tasks-schaetzung-summe" class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm font-bold text-blue-900 hidden"></div>
 
             <h3 class="font-bold mb-2">Einmalige Aufgaben</h3>
             <div class="overflow-x-auto mb-8">
@@ -327,6 +361,36 @@
                     <tbody></tbody>
                 </table>
             </div>
+        </div>
+
+        <!-- PROTOKOLL (Abmachungen, Besprechungen) -->
+        <div id="view-protokoll" class="view">
+            <h2 id="form-title-protokoll" class="text-xl font-bold mb-4">Neuer Protokolleintrag</h2>
+            <div id="protokoll-hinweis" class="hidden mb-4 p-3 bg-amber-50 border border-amber-300 rounded text-sm text-amber-900">
+                Die Tabelle „protokoll“ existiert noch nicht. Bitte zuerst das SQL-Skript <code>supabase_fotos_protokoll.sql</code> in Supabase ausführen.
+            </div>
+            <form id="protokoll-form" class="mb-8 p-4 bg-gray-50 border rounded">
+                <input type="hidden" id="edit-id-protokoll">
+                <div class="form-grid">
+                    <div class="form-group"><label>Datum</label><input type="date" id="p-datum" required></div>
+                    <div class="form-group"><label>Bearbeiter</label><select id="p-bearbeiter"><optgroup label="Familie Schattkowski"><option value="Schattkowski">Schattkowski (allgemein)</option><option>Schattkowski Luka</option><option>Schattkowski Dieter</option></optgroup><optgroup label="Familie Ratzlaff"><option value="Ratzlaff">Ratzlaff (allgemein)</option><option>Ratzlaff Holger</option><option>Ratzlaff Miri</option><option>Ratzlaff Elena</option></optgroup></select></div>
+                    <div class="full-width"><label>Thema</label><input type="text" id="p-thema" placeholder="z.B. Absprache Nebenkosten, Renovierung App2 …"></div>
+                    <div class="full-width"><label>Text / Abmachung</label><textarea id="p-text" rows="6" required></textarea></div>
+                    <div class="full-width">
+                        <label>Fotos / Dokumente (mehrere möglich)</label>
+                        <input type="file" id="p-files" accept="image/*,application/pdf" multiple onchange="fotosHinzufuegen('p', this)">
+                        <div id="p-vorschau" class="foto-liste"></div>
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn" id="btn-save-protokoll">Speichern</button>
+                <button type="button" onclick="cancelEdit('protokoll')" id="btn-cancel-protokoll" class="hidden mt-2 text-red-500 w-full font-bold">Abbrechen</button>
+            </form>
+
+            <div class="flex flex-wrap gap-2 mb-4 items-center">
+                <input type="text" id="p-suche" placeholder="🔍 Suche in Thema und Text" oninput="renderProtokoll()" style="flex: 1; min-width: 200px;">
+                <select id="p-jahr" onchange="renderProtokoll()" style="width: auto;"><option value="alle">Alle Jahre</option></select>
+            </div>
+            <div id="protokoll-liste" class="space-y-3"></div>
         </div>
 
         <!-- REINIGUNG FORMULAR, BILANZ & LISTEN -->
@@ -838,6 +902,7 @@
                             <th>Objekt<br><input type="text" onkeyup="filterTable('t-stunden', 2)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Std<br><input type="text" onkeyup="filterTable('t-stunden', 3)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
                             <th>Tätigkeit<br><input type="text" onkeyup="filterTable('t-stunden', 4)" placeholder="🔍" class="text-black font-normal text-xs p-1 w-full rounded mt-1"></th>
+                            <th>Fotos</th>
                             <th>Aktion</th>
                         </tr>
                     </thead>
@@ -846,7 +911,7 @@
                         <tr>
                             <td colspan="3" class="text-right">Gesamtstunden:</td>
                             <td id="sum-stunden">0.0</td>
-                            <td colspan="2"></td>
+                            <td colspan="3"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -865,13 +930,16 @@
                 <p><strong>Objekt(e):</strong> <span id="m-task-obj"></span></p>
                 <p><strong>Priorität:</strong> <span id="m-task-prio"></span></p>
                 <p><strong>Wiederholung:</strong> <span id="m-task-repeat"></span></p>
+                <p id="m-task-schaetzung-wrap" class="hidden"><strong>Schätzung:</strong> <span id="m-task-schaetzung"></span></p>
                 <div id="m-completion-wrap" class="mt-2 p-2 bg-green-50 border border-green-200 rounded hidden">
                     <strong>Abschluss-Info:</strong>
                     <p id="m-task-done-note" class="italic text-green-800"></p>
+                    <div id="m-task-done-fotos" class="foto-liste"></div>
                 </div>
                 <div class="mt-4 border-t pt-2">
                     <strong>Beschreibung / Details:</strong>
                     <p id="m-task-desc" class="whitespace-pre-wrap mt-1 text-gray-700 italic"></p>
+                    <div id="m-task-fotos" class="foto-liste"></div>
                 </div>
             </div>
             <button onclick="closeModal()" class="submit-btn mt-6">Schließen</button>
@@ -893,11 +961,27 @@
                     <label>Abschluss-Notiz (Was wurde getan?)</label>
                     <textarea id="c-task-note" placeholder="Optional: Details zur Durchführung..."></textarea>
                 </div>
+                <div class="form-group">
+                    <label>Fotos (optional, mehrere möglich)</label>
+                    <input type="file" id="c-files" accept="image/*,application/pdf" multiple onchange="fotosHinzufuegen('c', this)">
+                    <div id="c-vorschau" class="foto-liste"></div>
+                </div>
             </div>
             <div class="flex gap-2 mt-6">
-                <button onclick="confirmTaskCompletion()" class="submit-btn">Als erledigt markieren</button>
+                <button onclick="confirmTaskCompletion()" id="btn-confirm-task" class="submit-btn">Als erledigt markieren</button>
                 <button onclick="closeCompletionModal()" class="bg-gray-400 text-white px-4 py-2 rounded font-bold w-full hover:bg-gray-500 transition">Abbrechen</button>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL FÜR FOTO-GALERIE -->
+    <div id="foto-modal" class="modal">
+        <div class="modal-content" style="max-width: 900px;">
+            <span class="close-modal" onclick="galerieSchliessen()">&times;</span>
+            <h2 class="text-lg font-bold mb-1">📷 Fotos / Belege</h2>
+            <p class="text-xs text-gray-500 mb-3">Antippen öffnet die Datei in voller Größe.</p>
+            <div id="foto-galerie" class="foto-galerie grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+            <button onclick="galerieSchliessen()" class="submit-btn mt-4">Schließen</button>
         </div>
     </div>
 
@@ -1055,6 +1139,7 @@
             document.getElementById('datum').value = h;
             document.getElementById('i-datum').value = h;
             document.getElementById('h-datum').value = h;
+            if (document.getElementById('p-datum')) document.getElementById('p-datum').value = h;
             if (document.getElementById('clean-datum')) document.getElementById('clean-datum').value = h;
             if (document.getElementById('pay-datum')) document.getElementById('pay-datum').value = h;
             if (document.getElementById('clean-paid-date')) document.getElementById('clean-paid-date').value = h;
@@ -1095,6 +1180,9 @@
             }
             if (a === 'settlement') {
                 loadSettlement();
+            }
+            if (a === 'protokoll') {
+                loadProtokoll();
             }
         }
 
@@ -1152,6 +1240,187 @@
         }
         function escHtml(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // =====================================================================
+        // --- FOTOS / BELEGE (Bucket "belege") ---
+        // Mehrere Dateien je Eintrag (Spalte belege TEXT[]). Bilder werden vor dem Hochladen
+        // auf max. 1600 px verkleinert, PDFs bleiben unverändert. Entfernte Fotos werden beim
+        // Speichern endgültig aus dem Speicher gelöscht, beim Löschen eines Eintrags alle Dateien.
+        // =====================================================================
+        const spaltenCache = {};
+        // Prüft, ob eine Spalte existiert (SQL-Skript schon ausgeführt?) – damit die App auch vorher funktioniert
+        async function hatSpalte(tabelle, spalte) {
+            const k = tabelle + '.' + spalte;
+            if (k in spaltenCache) return spaltenCache[k];
+            try {
+                const { error } = await supabaseClient.from(tabelle).select(spalte).limit(1);
+                spaltenCache[k] = !error;
+                return spaltenCache[k];
+            } catch (e) { return false; }
+        }
+        // Kosten: neue Liste "belege", alte Einträge haben nur "beleg_url"
+        function belegeVon(d) {
+            if (!d) return [];
+            if (Array.isArray(d.belege) && d.belege.length) return d.belege.filter(Boolean);
+            return d.beleg_url ? [d.beleg_url] : [];
+        }
+        function alleDateienVon(d) {
+            if (!d) return [];
+            return [...new Set([...belegeVon(d), ...(Array.isArray(d.abschluss_belege) ? d.abschluss_belege : [])].filter(Boolean))];
+        }
+        async function bildVerkleinern(file, maxPx = 1600, qualitaet = 0.8) {
+            if (!file.type || !file.type.startsWith('image/') || /gif|svg/i.test(file.type)) return file;
+            try {
+                const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                const f = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
+                if (f === 1 && file.size < 1500000) { if (bmp.close) bmp.close(); return file; }
+                const c = document.createElement('canvas');
+                c.width = Math.round(bmp.width * f);
+                c.height = Math.round(bmp.height * f);
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.drawImage(bmp, 0, 0, c.width, c.height);
+                if (bmp.close) bmp.close();
+                const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', qualitaet));
+                if (!blob || blob.size >= file.size) return file;
+                return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+            } catch (e) {
+                console.warn('Bild konnte nicht verkleinert werden, lade Original hoch:', e);
+                return file;
+            }
+        }
+        function sichererDateiname(name) {
+            return (name || 'datei').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
+        }
+        async function dateienHochladen(ordner, files) {
+            const pfade = [], fehler = [];
+            for (const original of files) {
+                const file = await bildVerkleinern(original);
+                const pfad = `${ordner}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${sichererDateiname(file.name)}`;
+                try {
+                    const { error } = await supabaseClient.storage.from('belege').upload(pfad, file, { contentType: file.type || undefined });
+                    if (error) fehler.push(`${original.name}: ${error.message}`); else pfade.push(pfad);
+                } catch (e) { fehler.push(`${original.name}: ${e.message}`); }
+            }
+            return { pfade, fehler };
+        }
+        // Löscht Dateien aus dem Speicher. Rückgabe false, wenn nicht alle gelöscht werden konnten
+        // (Supabase meldet bei fehlender Berechtigung keinen Fehler, sondern löscht einfach nichts).
+        async function dateienLoeschen(pfade) {
+            pfade = [...new Set((pfade || []).filter(Boolean))];
+            if (!pfade.length) return true;
+            try {
+                const { data, error } = await supabaseClient.storage.from('belege').remove(pfade);
+                if (error || !data || data.length < pfade.length) {
+                    console.warn('Nicht alle Dateien gelöscht:', error, data, pfade);
+                    return false;
+                }
+                return true;
+            } catch (e) { console.warn('Dateien löschen fehlgeschlagen:', e); return false; }
+        }
+        const HINWEIS_DATEIEN = 'Hinweis: Nicht alle Fotos/Dateien konnten aus dem Speicher gelöscht werden (evtl. fehlt die Storage-Löschberechtigung – SQL-Skript supabase_fotos_protokoll.sql ausgeführt?). Der Eintrag selbst ist gespeichert/gelöscht.';
+        async function signierteUrls(pfade) {
+            const m = {};
+            if (!pfade || !pfade.length) return m;
+            try {
+                const { data } = await supabaseClient.storage.from('belege').createSignedUrls(pfade, 3600);
+                (data || []).forEach(d => { if (d && d.signedUrl) m[d.path] = d.signedUrl; });
+            } catch (e) { console.warn('Signierte URLs fehlgeschlagen:', e); }
+            return m;
+        }
+        function thumbHtml(url, name, entfernenAufruf, istNeu) {
+            const istPdf = /\.pdf$/i.test(name || '');
+            const inhalt = (!istPdf && url) ? `<img src="${escHtml(url)}" alt="" loading="lazy">` : `<span class="text-3xl">📄</span>`;
+            const kurz = String(name || '').split('/').pop().replace(/^\d+_([a-z0-9]{6}_)?/, '');
+            return `<div class="foto-thumb${istNeu ? ' foto-neu' : ''}" title="${escHtml(kurz)}" data-url="${escHtml(url || '')}" onclick="if(this.dataset.url) window.open(this.dataset.url, '_blank')">
+                ${inhalt}${istPdf || !url ? `<span class="foto-name">${escHtml(kurz)}</span>` : ''}
+                ${entfernenAufruf ? `<button type="button" class="foto-x" title="Entfernen" onclick="event.stopPropagation(); ${entfernenAufruf}">✕</button>` : ''}
+            </div>`;
+        }
+        // Nur anzeigen (Details, Galerie)
+        async function fotosAnzeigen(boxId, pfade) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            pfade = (pfade || []).filter(Boolean);
+            if (!pfade.length) { box.innerHTML = ''; return; }
+            box.innerHTML = '<span class="text-xs text-gray-400">Fotos werden geladen …</span>';
+            const urls = await signierteUrls(pfade);
+            box.innerHTML = pfade.map(p => thumbHtml(urls[p], p, null, false)).join('');
+        }
+        function fotoButtonHtml(pfade) {
+            pfade = (pfade || []).filter(Boolean);
+            if (!pfade.length) return '-';
+            return `<button type="button" data-fotos="${escHtml(JSON.stringify(pfade))}" onclick="event.stopPropagation(); galerieAusElement(this)" class="text-blue-600 font-bold whitespace-nowrap">📷 ${pfade.length}</button>`;
+        }
+        function galerieAusElement(el) {
+            try { galerieOeffnen(JSON.parse(el.dataset.fotos || '[]')); } catch (e) { console.warn(e); }
+        }
+        function galerieOeffnen(pfade) {
+            document.getElementById('foto-modal').style.display = 'block';
+            fotosAnzeigen('foto-galerie', pfade);
+        }
+        function galerieSchliessen() {
+            document.getElementById('foto-modal').style.display = 'none';
+        }
+
+        // Formular-Zustand: k = Kosten, h = Stunden, t = Aufgabe, c = Aufgabe erledigen, p = Protokoll
+        const FOTO_FELDER = { k: ['k-files', 'k-vorschau'], h: ['h-files', 'h-vorschau'], t: ['t-files', 't-vorschau'], c: ['c-files', 'c-vorschau'], p: ['p-files', 'p-vorschau'] };
+        const fotoState = {};
+        function fotoZustand(key) {
+            return fotoState[key] || (fotoState[key] = { vorhanden: [], entfernt: [], neu: [] });
+        }
+        function fotosSetzen(key, pfade) {
+            fotoState[key] = { vorhanden: [...(pfade || [])].filter(Boolean), entfernt: [], neu: [] };
+            const inp = document.getElementById(FOTO_FELDER[key][0]);
+            if (inp) inp.value = '';
+            fotosVorschauRendern(key);
+        }
+        function fotosReset(key) { fotosSetzen(key, []); }
+        // Ausgewählte Dateien sammeln (man kann auch nacheinander mehrere Fotos auswählen)
+        function fotosHinzufuegen(key, input) {
+            const st = fotoZustand(key);
+            Array.from(input.files || []).forEach(f => st.neu.push(f));
+            input.value = '';
+            fotosVorschauRendern(key);
+        }
+        async function fotosVorschauRendern(key) {
+            const st = fotoZustand(key);
+            const box = document.getElementById(FOTO_FELDER[key][1]);
+            if (!box) return;
+            const urls = await signierteUrls(st.vorhanden);
+            let html = st.vorhanden.map((p, i) => thumbHtml(urls[p], p, `fotoEntfernen('${key}', ${i})`, false)).join('');
+            html += st.neu.map((f, i) => {
+                const u = (f.type || '').startsWith('image/') ? URL.createObjectURL(f) : '';
+                return thumbHtml(u, f.name, `fotoNeuEntfernen('${key}', ${i})`, true);
+            }).join('');
+            box.innerHTML = html;
+        }
+        function fotoEntfernen(key, i) {
+            if (!confirm('Foto beim Speichern endgültig löschen?')) return;
+            const st = fotoZustand(key);
+            const [p] = st.vorhanden.splice(i, 1);
+            if (p) st.entfernt.push(p);
+            fotosVorschauRendern(key);
+        }
+        function fotoNeuEntfernen(key, i) {
+            fotoZustand(key).neu.splice(i, 1);
+            fotosVorschauRendern(key);
+        }
+        // Lädt neue Dateien hoch. Ergebnis: belege = komplette neue Liste
+        async function fotosSpeichern(key, ordner) {
+            const st = fotoZustand(key);
+            const { pfade, fehler } = await dateienHochladen(ordner, st.neu);
+            if (fehler.length) alert('Einige Dateien konnten nicht hochgeladen werden:\n' + fehler.join('\n'));
+            return { belege: [...st.vorhanden, ...pfade], neu: pfade, entfernt: [...st.entfernt] };
+        }
+        // Nach dem Speichern in der Datenbank: bei Fehler neu hochgeladene Dateien wieder entfernen,
+        // bei Erfolg die entfernten Fotos endgültig löschen.
+        async function fotosAbschliessen(ergebnis, dbFehler) {
+            if (!ergebnis) return;
+            if (dbFehler) { await dateienLoeschen(ergebnis.neu); return; }
+            if (ergebnis.entfernt.length && !(await dateienLoeschen(ergebnis.entfernt))) alert(HINWEIS_DATEIEN);
         }
 
         // Abrechnungen (id -> Datensatz), für die Status-Spalte in den Tabellen
@@ -1760,7 +2029,7 @@
                 if (kData.length) artSpalteVorhanden = ('art' in kData[0]);
                 else { const t = await supabaseClient.from('kosten').select('art').limit(1); artSpalteVorhanden = !t.error; }
             } catch(e) { console.warn("Kosten laden offline:", e); }
-            renderTable('t-kosten', kData, ['datum', 'titel', 'objekt', 'intervall', 'betrag', 'bezahlt_von', 'kommentar', 'abrechnung_id', 'beleg_url'], 'kosten');
+            renderTable('t-kosten', kData, ['datum', 'titel', 'objekt', 'intervall', 'betrag', 'bezahlt_von', 'kommentar', 'abrechnung_id', 'belege'], 'kosten');
 
             // EINNAHMEN
             try {
@@ -1782,7 +2051,7 @@
                 const resS = await qS;
                 if (!resS.error && resS.data) sData = resS.data;
             } catch(e) { console.warn("Stunden laden offline:", e); }
-            renderTable('t-stunden', sData, ['datum', 'person', 'objekt', 'stunden', 'beschreibung'], 'stunden');
+            renderTable('t-stunden', sData, ['datum', 'person', 'objekt', 'stunden', 'beschreibung', 'belege'], 'stunden');
 
             // AUFGABEN (SUPABASE MODUS)
             try {
@@ -1822,7 +2091,7 @@
                             <span class="${isOverdue ? 'text-red-600 font-bold' : ''}">${new Date(t.faelligkeit).toLocaleDateString('de-DE')}</span>
                             ${isOverdue ? '<br><span class="text-[10px] bg-red-600 text-white px-1 rounded uppercase font-bold">Überfällig</span>' : ''}
                         </td>
-                        <td><b>${t.titel}</b></td>
+                        <td><b>${t.titel}</b>${aufgabeZusatzHtml(t)}</td>
                         <td>${t.objekt}</td>
                         <td>${t.person}</td>
                         <td class="text-center text-lg">${prioEmoji}</td>
@@ -1845,7 +2114,7 @@
                             <span class="${isOverdue ? 'text-red-600 font-bold' : ''}">${new Date(t.faelligkeit).toLocaleDateString('de-DE')}</span>
                             ${isOverdue ? '<br><span class="text-[10px] bg-red-600 text-white px-1 rounded uppercase font-bold">Überfällig</span>' : ''}
                         </td>
-                        <td><b>${t.titel}</b></td>
+                        <td><b>${t.titel}</b>${aufgabeZusatzHtml(t)}</td>
                         <td class="text-blue-600 font-bold italic">${t.wiederholung}</td>
                         <td>${t.objekt}</td>
                         <td>${t.person}</td>
@@ -1861,7 +2130,7 @@
             tbodyDone.innerHTML = doneTasks.map(t => `
                 <tr class="opacity-60 grayscale cursor-pointer" onclick="showTaskDetails('${t.id}')">
                     <td>${new Date(t.erledigt_am).toLocaleDateString('de-DE')}</td>
-                    <td><s>${t.titel}</s></td>
+                    <td><s>${t.titel}</s>${aufgabeZusatzHtml(t, true)}</td>
                     <td>${t.objekt}</td>
                     <td>${t.person}</td>
                     <td class="text-xs italic">${t.abschluss_notiz || "-"}</td>
@@ -1875,6 +2144,28 @@
             if(onceTasks.length === 0) tbodyOnce.innerHTML = '<tr><td colspan="7" class="text-center text-gray-400 py-4">Keine einmaligen Aufgaben offen</td></tr>';
             if(repeatTasks.length === 0) tbodyRepeat.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-4">Keine Wartungen im Plan</td></tr>';
             if(doneTasks.length === 0) tbodyDone.innerHTML = '<tr><td colspan="6" class="text-center text-gray-400 py-4">Noch keine Aufgaben erledigt</td></tr>';
+
+            // Summe der Schätzungen aller offenen Aufgaben
+            const summeBox = document.getElementById('tasks-schaetzung-summe');
+            if (summeBox) {
+                const offen = [...onceTasks, ...repeatTasks];
+                const sK = offen.reduce((s, t) => s + (Number(t.geschaetzte_kosten) || 0), 0);
+                const sS = offen.reduce((s, t) => s + (Number(t.geschaetzte_stunden) || 0), 0);
+                const anzahlMit = offen.filter(t => Number(t.geschaetzte_kosten) || Number(t.geschaetzte_stunden)).length;
+                summeBox.innerHTML = `💡 Offene Aufgaben: geschätzt <span class="text-blue-700">${eur(sK)}</span> · <span class="text-blue-700">${sS.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Std.</span> <span class="font-normal text-xs text-blue-800">(${anzahlMit} von ${offen.length} Aufgaben mit Schätzung)</span>`;
+                summeBox.classList.toggle('hidden', anzahlMit === 0);
+            }
+        }
+
+        // Zusatzinfos in der Aufgabenliste: Schätzung und Fotos
+        function aufgabeZusatzHtml(t, erledigt) {
+            const teile = [];
+            if (Number(t.geschaetzte_kosten)) teile.push(eur(t.geschaetzte_kosten));
+            if (Number(t.geschaetzte_stunden)) teile.push(Number(t.geschaetzte_stunden).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.');
+            let h = teile.length ? `<br><span class="text-xs text-gray-500">≈ ${teile.join(' · ')}</span>` : '';
+            const fotos = [...(t.belege || []), ...(erledigt ? (t.abschluss_belege || []) : [])].filter(Boolean);
+            if (fotos.length) h += ` <span class="ml-1">${fotoButtonHtml(fotos)}</span>`;
+            return h;
         }
 
         async function reactivateTask(event, id) {
@@ -1884,12 +2175,15 @@
             const { data: task } = await supabaseClient.from('aufgaben').select('*').eq('id', id).single();
             if(!task) return;
 
-            // Zukünftige offene Aufgaben derselben Serie entfernen
+            // Zukünftige offene Aufgaben derselben Serie entfernen (inkl. ihrer Fotos)
             if (task.wiederholung !== 'keine') {
-                await supabaseClient.from('aufgaben').delete()
+                const { data: geloescht } = await supabaseClient.from('aufgaben').delete()
                     .eq('titel', task.titel)
                     .eq('objekt', task.objekt)
-                    .eq('erledigt', false);
+                    .eq('erledigt', false)
+                    .select();
+                const pfade = (geloescht || []).flatMap(alleDateienVon);
+                if (pfade.length && !(await dateienLoeschen(pfade))) alert(HINWEIS_DATEIEN);
             }
 
             // Aufgabe wieder öffnen
@@ -1914,12 +2208,22 @@
             document.getElementById('m-task-prio').innerText = prioMap[t.prioritaet] || "Mittel";
             document.getElementById('m-task-repeat').innerText = t.wiederholung === 'keine' ? 'Einmalig' : t.wiederholung;
             document.getElementById('m-task-desc').innerText = t.beschreibung || "Keine Details hinterlegt.";
+            fotosAnzeigen('m-task-fotos', t.belege || []);
+
+            const schaetzTeile = [];
+            if (Number(t.geschaetzte_kosten)) schaetzTeile.push(eur(t.geschaetzte_kosten) + ' (Material + Arbeitslohn)');
+            if (Number(t.geschaetzte_stunden)) schaetzTeile.push(Number(t.geschaetzte_stunden).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Std.');
+            document.getElementById('m-task-schaetzung').innerText = schaetzTeile.join(' · ');
+            document.getElementById('m-task-schaetzung-wrap').classList.toggle('hidden', schaetzTeile.length === 0);
 
             const compWrap = document.getElementById('m-completion-wrap');
-            if(t.erledigt && t.abschluss_notiz) {
-                document.getElementById('m-task-done-note').innerText = t.abschluss_notiz;
+            const doneFotos = t.abschluss_belege || [];
+            if(t.erledigt && (t.abschluss_notiz || doneFotos.length)) {
+                document.getElementById('m-task-done-note').innerText = t.abschluss_notiz || '';
+                fotosAnzeigen('m-task-done-fotos', doneFotos);
                 compWrap.classList.remove('hidden');
             } else {
+                document.getElementById('m-task-done-fotos').innerHTML = '';
                 compWrap.classList.add('hidden');
             }
 
@@ -1935,6 +2239,8 @@
             const compModal = document.getElementById('task-completion-modal');
             const payModal = document.getElementById('cleaning-payment-modal');
             const sqlModal = document.getElementById('cleaning-sql-modal');
+            const fotoModal = document.getElementById('foto-modal');
+            if (event.target == fotoModal) galerieSchliessen();
             if (event.target == modal) closeModal();
             if (event.target == compModal) closeCompletionModal();
             if (event.target == payModal) closePaymentModal();
@@ -1950,6 +2256,7 @@
             document.getElementById('c-task-title').innerText = t.titel;
             document.getElementById('c-task-date').value = new Date().toISOString().split('T')[0];
             document.getElementById('c-task-note').value = "";
+            fotosReset('c');
             document.getElementById('task-completion-modal').style.display = 'block';
         }
 
@@ -1961,12 +2268,25 @@
             const { data: task } = await supabaseClient.from('aufgaben').select('*').eq('id', id).single();
             if (!task) return;
 
-            // Aktuelle Aufgabe als erledigt markieren
-            await supabaseClient.from('aufgaben').update({
-                erledigt: true,
-                erledigt_am: doneDate,
-                abschluss_notiz: note
-            }).eq('id', id);
+            const btn = document.getElementById('btn-confirm-task');
+            const update = { erledigt: true, erledigt_am: doneDate, abschluss_notiz: note };
+            let fe = null;
+            if (btn) { btn.disabled = true; btn.innerText = 'Speichere …'; }
+            try {
+                if (await hatSpalte('aufgaben', 'abschluss_belege')) {
+                    fe = await fotosSpeichern('c', 'aufgaben');
+                    update.abschluss_belege = [...(task.abschluss_belege || []), ...fe.neu];
+                } else if (fotoZustand('c').neu.length) {
+                    alert('Fotos können erst gespeichert werden, wenn das SQL-Skript "supabase_fotos_protokoll.sql" ausgeführt wurde. Die Aufgabe wird ohne Fotos abgeschlossen.');
+                }
+
+                // Aktuelle Aufgabe als erledigt markieren
+                const { error: updErr } = await supabaseClient.from('aufgaben').update(update).eq('id', id);
+                await fotosAbschliessen(fe, updErr);
+                if (updErr) { alert('Fehler beim Speichern: ' + updErr.message); return; }
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Als erledigt markieren'; }
+            }
 
             // Serie? -> Nächste Aufgabe
             if (task.wiederholung !== 'keine') {
@@ -1998,6 +2318,9 @@
                     nextTask.erledigt = false;
                     nextTask.erledigt_am = null;
                     nextTask.abschluss_notiz = null;
+                    // Fotos werden NICHT in die Folgeaufgabe übernommen (Schätzungen schon)
+                    if ('belege' in nextTask) nextTask.belege = [];
+                    if ('abschluss_belege' in nextTask) nextTask.abschluss_belege = [];
                     await supabaseClient.from('aufgaben').insert([nextTask]);
                 }
             }
@@ -2133,7 +2456,7 @@
                 <tr${type === 'kosten' && istEinlage(row) ? ' data-einlage="1" class="bg-yellow-50"' : ''}>
                     ${cols.map(c => {
                         if(c === 'titel' && type === 'kosten' && istEinlage(row)) return `<td><span class="text-xs font-bold text-yellow-800 bg-yellow-100 border border-yellow-300 rounded px-1.5 py-0.5 whitespace-nowrap">💰 Einlage</span> ${row[c] || ''}</td>`;
-                        if(c === 'beleg_url') return `<td>${row[c] ? `<button onclick="openSecureFile('${row[c]}')" class="text-blue-500">📎</button>` : '-'}</td>`;
+                        if(c === 'belege' || c === 'beleg_url') return `<td>${fotoButtonHtml(belegeVon(row))}</td>`;
                         if(c === 'betrag') return `<td>${row[c].toFixed(2)}€</td>`;
                         if(c === 'objekt') return `<td><b>${row[c] || '-'}</b></td>`;
                         if(c === 'datum') return `<td>${new Date(row[c]).toLocaleDateString('de-DE')}</td>`;
@@ -2314,29 +2637,34 @@
         }
 
         async function deleteEntry(type, id) {
+            const { data: row } = await supabaseClient.from(type).select('*').eq('id', id).single();
             if (type === 'kosten' || type === 'einnahmen') {
-                const { data: row } = await supabaseClient.from(type).select('*').eq('id', id).single();
                 if (row && (row.abrechnung_id || row.intern_abrechnung_id)) {
                     if (!confirm("⚠️ Dieser Eintrag ist bereits ABGERECHNET bzw. intern erstattet.\n\nWenn du ihn löschst, stimmt die abgeschlossene Abrechnung nicht mehr mit den Einträgen überein.\n\nTrotzdem löschen?")) return;
                 }
             }
-            if(!confirm("Möchten Sie diesen Eintrag wirklich löschen?")) return;
-            
-            // Debugging: Protokolliere den Versuch
+            const dateien = alleDateienVon(row);
+            if(!confirm(dateien.length
+                ? `Möchten Sie diesen Eintrag wirklich löschen?\n\nDabei werden auch ${dateien.length} Foto(s)/Datei(en) endgültig gelöscht.`
+                : "Möchten Sie diesen Eintrag wirklich löschen?")) return;
+
             console.log(`Versuche Eintrag zu löschen: Tabelle=${type}, ID=${id}`);
 
-            const { error, count } = await supabaseClient
+            // .select() liefert die tatsächlich gelöschten Zeilen zurück (RLS verhindert sonst "still")
+            const { data: geloescht, error } = await supabaseClient
                 .from(type)
                 .delete()
-                .eq('id', id);
+                .eq('id', id)
+                .select();
 
             if (error) {
                 console.error("Supabase Fehler:", error);
                 alert("Fehler beim Löschen: " + error.message + "\n\nHinweis: Prüfen Sie die Browser-Konsole (F12).");
+            } else if (!geloescht || geloescht.length === 0) {
+                alert("Der Eintrag wurde nicht gelöscht – vermutlich fehlt die Berechtigung (nur Ersteller oder Admin).");
             } else {
-                // Bei Supabase bedeutet "kein Fehler" nicht automatisch "gelöscht", 
-                // wenn RLS das Löschen verhindert hat.
-                alert("Anfrage gesendet. Falls der Eintrag noch da ist, prüfen Sie bitte die 'DELETE' Policies in Supabase.");
+                // Erst nach erfolgreichem Löschen des Eintrags die Dateien entfernen
+                if (dateien.length && !(await dateienLoeschen(dateien))) alert(HINWEIS_DATEIEN);
                 loadAllData();
             }
         }
@@ -2351,14 +2679,6 @@
         document.getElementById('expense-form').onsubmit = async (e) => {
             e.preventDefault();
             const id = document.getElementById('edit-id-kosten').value;
-            const file = document.getElementById('beleg-file').files[0];
-            let finalFilePath = null;
-
-            if (file) {
-                const fName = `${Date.now()}_${file.name}`;
-                const { data: fData, error: fError } = await supabaseClient.storage.from('belege').upload(fName, file);
-                if (!fError) finalFilePath = fName;
-            }
 
             const payload = {
                 titel: document.getElementById('titel').value,
@@ -2371,7 +2691,6 @@
                 bezahlt_von: document.getElementById('von').value,
                 user_id: currentUser.id
             };
-            if(finalFilePath) payload.beleg_url = finalFilePath;
             const art = document.getElementById('k-art').value;
             if (art === 'einlage' && !artSpalteVorhanden) {
                 alert('Einlagen können erst gespeichert werden, wenn das SQL-Skript "supabase_einlagen.sql" in Supabase ausgeführt wurde.');
@@ -2385,9 +2704,26 @@
                 if (!payload.titel.trim()) payload.titel = 'Einlage Gemeinschaftskonto';
             }
 
-            const { error } = id ? await supabaseClient.from('kosten').update(payload).eq('id', id) : await supabaseClient.from('kosten').insert([payload]);
-            if(!error) { alert('Erfolgreich!'); cancelEdit('kosten'); loadAllData(); }
-            else alert('Fehler beim Speichern: ' + error.message);
+            const btn = document.getElementById('btn-save-kosten');
+            btn.disabled = true; btn.innerText = 'Speichere …';
+            try {
+                // Belege hochladen (mehrere). Ohne neue Spalte "belege" nur ein Beleg in beleg_url möglich.
+                const mitListe = await hatSpalte('kosten', 'belege');
+                if (!mitListe && fotoZustand('k').vorhanden.length + fotoZustand('k').neu.length > 1) {
+                    alert('Mehrere Belege sind erst möglich, wenn das SQL-Skript "supabase_fotos_protokoll.sql" in Supabase ausgeführt wurde. Bitte nur einen Beleg auswählen.');
+                    return;
+                }
+                const fe = await fotosSpeichern('k', 'kosten');
+                if (mitListe) payload.belege = fe.belege;
+                payload.beleg_url = fe.belege[0] || null;
+
+                const { error } = id ? await supabaseClient.from('kosten').update(payload).eq('id', id) : await supabaseClient.from('kosten').insert([payload]);
+                await fotosAbschliessen(fe, error);
+                if(!error) { alert('Erfolgreich!'); cancelEdit('kosten'); loadAllData(); }
+                else alert('Fehler beim Speichern: ' + error.message);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Speichern';
+            }
         };
 
         document.getElementById('income-form').onsubmit = async (e) => {
@@ -2416,8 +2752,24 @@
                 beschreibung: document.getElementById('h-desc').value,
                 user_id: currentUser.id
             };
-            const { error } = id ? await supabaseClient.from('stunden').update(payload).eq('id', id) : await supabaseClient.from('stunden').insert([payload]);
-            if(!error) { alert('Erfolgreich!'); cancelEdit('stunden'); loadAllData(); }
+            const btn = document.getElementById('btn-save-stunden');
+            btn.disabled = true; btn.innerText = 'Speichere …';
+            try {
+                let fe = null;
+                if (await hatSpalte('stunden', 'belege')) {
+                    fe = await fotosSpeichern('h', 'stunden');
+                    payload.belege = fe.belege;
+                } else if (fotoZustand('h').neu.length) {
+                    alert('Fotos können erst gespeichert werden, wenn das SQL-Skript "supabase_fotos_protokoll.sql" in Supabase ausgeführt wurde.');
+                    return;
+                }
+                const { error } = id ? await supabaseClient.from('stunden').update(payload).eq('id', id) : await supabaseClient.from('stunden').insert([payload]);
+                await fotosAbschliessen(fe, error);
+                if(!error) { alert('Erfolgreich!'); cancelEdit('stunden'); loadAllData(); }
+                else alert('Fehler beim Speichern: ' + error.message);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Speichern';
+            }
         };
 
         // --- BEARBEITEN ---
@@ -2442,6 +2794,7 @@
                 const objs = (data.objekt || "").split(', ');
                 document.querySelectorAll('input[name="obj"]').forEach(cb => cb.checked = objs.includes(cb.value));
                 document.getElementById('form-title-kosten').innerText = "Kosten bearbeiten";
+                fotosSetzen('k', belegeVon(data));
                 kostenArtUmschalten();
                 document.getElementById('btn-cancel-kosten').classList.remove('hidden');
             } else if(type === 'einnahmen') {
@@ -2465,6 +2818,7 @@
                 const objs = (data.objekt || "").split(', ');
                 document.querySelectorAll('input[name="h-obj"]').forEach(cb => cb.checked = objs.includes(cb.value));
                 document.getElementById('form-title-stunden').innerText = "Stunden bearbeiten";
+                fotosSetzen('h', data.belege || []);
                 document.getElementById('btn-cancel-stunden').classList.remove('hidden');
             } else if(type === 'aufgaben') {
                 zeigeAnsicht('tasks');
@@ -2477,6 +2831,9 @@
                 document.querySelectorAll('input[name="t-obj"]').forEach(cb => cb.checked = objs.includes(cb.value));
                 document.getElementById('task-repeat').value = data.wiederholung;
                 document.getElementById('task-desc').value = data.beschreibung || "";
+                document.getElementById('task-kosten').value = data.geschaetzte_kosten ?? "";
+                document.getElementById('task-stunden').value = data.geschaetzte_stunden ?? "";
+                fotosSetzen('t', data.belege || []);
                 document.getElementById('form-title-tasks').innerText = "Aufgabe bearbeiten";
                 document.getElementById('btn-cancel-tasks').classList.remove('hidden');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2505,7 +2862,25 @@
                 erledigt: false
             };
 
+            const zahl = v => (v === '' || v == null || isNaN(parseFloat(v))) ? null : parseFloat(v);
+            const schaetzK = zahl(document.getElementById('task-kosten').value);
+            const schaetzS = zahl(document.getElementById('task-stunden').value);
+            if (await hatSpalte('aufgaben', 'geschaetzte_kosten')) {
+                payload.geschaetzte_kosten = schaetzK;
+                payload.geschaetzte_stunden = schaetzS;
+            } else if (schaetzK !== null || schaetzS !== null) {
+                alert('Geschätzte Kosten/Aufwand können erst gespeichert werden, wenn das SQL-Skript "supabase_fotos_protokoll.sql" ausgeführt wurde. Die Aufgabe wird ohne Schätzung gespeichert.');
+            }
+            let fe = null;
+            if (await hatSpalte('aufgaben', 'belege')) {
+                fe = await fotosSpeichern('t', 'aufgaben');
+                payload.belege = fe.belege;
+            } else if (fotoZustand('t').neu.length) {
+                alert('Fotos können erst gespeichert werden, wenn das SQL-Skript "supabase_fotos_protokoll.sql" ausgeführt wurde. Die Aufgabe wird ohne Fotos gespeichert.');
+            }
+
             const { error } = id ? await supabaseClient.from('aufgaben').update(payload).eq('id', id) : await supabaseClient.from('aufgaben').insert([payload]);
+            await fotosAbschliessen(fe, error);
             if(!error) { 
                 alert(id ? 'Aufgabe aktualisiert!' : 'Aufgabe angelegt!'); 
                 cancelEdit('aufgaben'); 
@@ -2522,6 +2897,7 @@
                 document.getElementById('form-title-kosten').innerText = "Neue Kosten";
                 document.getElementById('btn-cancel-kosten').classList.add('hidden');
                 document.querySelectorAll('input[name="obj"]').forEach(cb => cb.checked = false);
+                fotosReset('k');
                 kostenArtUmschalten();
             } else if(type === 'einnahmen') {
                 document.getElementById('income-form').reset();
@@ -2535,12 +2911,20 @@
                 document.getElementById('form-title-stunden').innerText = "Stunden erfassen";
                 document.getElementById('btn-cancel-stunden').classList.add('hidden');
                 document.querySelectorAll('input[name="h-obj"]').forEach(cb => cb.checked = false);
+                fotosReset('h');
             } else if(type === 'aufgaben') {
                 document.getElementById('task-form').reset();
                 document.getElementById('edit-id-tasks').value = "";
                 document.getElementById('form-title-tasks').innerText = "Neue Aufgabe / Wartung";
                 document.getElementById('btn-cancel-tasks').classList.add('hidden');
                 document.querySelectorAll('input[name="t-obj"]').forEach(cb => cb.checked = false);
+                fotosReset('t');
+            } else if(type === 'protokoll') {
+                document.getElementById('protokoll-form').reset();
+                document.getElementById('edit-id-protokoll').value = "";
+                document.getElementById('form-title-protokoll').innerText = "Neuer Protokolleintrag";
+                document.getElementById('btn-cancel-protokoll').classList.add('hidden');
+                fotosReset('p');
             } else if(type === 'cleaning') {
                 document.getElementById('cleaning-form').reset();
                 document.getElementById('edit-id-cleaning').value = "";
@@ -2555,6 +2939,134 @@
             }
             initDate();
         }
+
+        // ==========================================
+        // --- PROTOKOLL (Abmachungen, Besprechungen) ---
+        // Lesen + anlegen: alle. Ändern: Ersteller oder Admin. Löschen: nur Admin.
+        // ==========================================
+        let protokollDaten = [];
+        async function loadProtokoll() {
+            const hinweis = document.getElementById('protokoll-hinweis');
+            try {
+                const { data, error } = await supabaseClient.from('protokoll').select('*')
+                    .order('datum', { ascending: false }).order('created_at', { ascending: false });
+                if (error) {
+                    console.warn('Protokoll laden:', error);
+                    hinweis.classList.remove('hidden');
+                    protokollDaten = [];
+                } else {
+                    hinweis.classList.add('hidden');
+                    protokollDaten = data || [];
+                }
+            } catch (e) {
+                console.warn('Protokoll offline:', e);
+                protokollDaten = [];
+            }
+            // Jahresfilter füllen (Auswahl beibehalten)
+            const sel = document.getElementById('p-jahr');
+            const alt = sel.value;
+            const jahre = [...new Set(protokollDaten.map(p => String(p.datum || '').substring(0, 4)).filter(Boolean))].sort().reverse();
+            sel.innerHTML = '<option value="alle">Alle Jahre</option>' + jahre.map(j => `<option value="${j}">${j}</option>`).join('');
+            sel.value = jahre.includes(alt) ? alt : 'alle';
+            renderProtokoll();
+        }
+
+        function renderProtokoll() {
+            const liste = document.getElementById('protokoll-liste');
+            if (!liste) return;
+            const suche = (document.getElementById('p-suche').value || '').toLowerCase().trim();
+            const jahr = document.getElementById('p-jahr').value;
+            const fmt = d => d ? new Date(d).toLocaleDateString('de-DE') : '';
+            const daten = protokollDaten.filter(p =>
+                (jahr === 'alle' || String(p.datum || '').startsWith(jahr)) &&
+                (!suche || `${p.thema || ''} ${p.text || ''}`.toLowerCase().includes(suche)));
+            if (!daten.length) {
+                liste.innerHTML = '<p class="text-center text-gray-400 py-4">Keine Protokolleinträge gefunden</p>';
+                return;
+            }
+            liste.innerHTML = daten.map(p => {
+                const darfAendern = p.user_id === currentUser.id || currentUser.isAdmin;
+                const fotos = (p.belege || []).filter(Boolean);
+                return `
+                <div class="border rounded p-3 bg-white shadow-sm">
+                    <div class="flex justify-between items-start flex-wrap gap-2">
+                        <div>
+                            <span class="font-bold">${fmt(p.datum)}</span>
+                            <span class="text-gray-500">· ${escHtml(p.bearbeiter || '-')}</span>
+                            ${p.thema ? `<div class="font-bold text-blue-800 mt-1">${escHtml(p.thema)}</div>` : ''}
+                        </div>
+                        <div class="whitespace-nowrap">
+                            ${darfAendern ? `<button onclick="editProtokoll('${p.id}')" class="edit-btn">Edit</button>` : ''}
+                            ${currentUser.isAdmin ? `<button onclick="deleteProtokoll('${p.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs ml-1">Löschen</button>` : ''}
+                        </div>
+                    </div>
+                    <p class="whitespace-pre-wrap mt-2 text-gray-800">${escHtml(p.text || '')}</p>
+                    ${fotos.length ? `<div class="mt-2">${fotoButtonHtml(fotos)}</div>` : ''}
+                    <div class="text-xs text-gray-400 mt-2">erstellt am ${fmt(p.created_at)}${p.updated_at ? ` · zuletzt geändert am ${fmt(p.updated_at)}` : ''}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function editProtokoll(id) {
+            const p = protokollDaten.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('edit-id-protokoll').value = p.id;
+            document.getElementById('p-datum').value = p.datum;
+            document.getElementById('p-bearbeiter').value = p.bearbeiter;
+            document.getElementById('p-thema').value = p.thema || '';
+            document.getElementById('p-text').value = p.text || '';
+            fotosSetzen('p', p.belege || []);
+            document.getElementById('form-title-protokoll').innerText = 'Protokolleintrag bearbeiten';
+            document.getElementById('btn-cancel-protokoll').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function deleteProtokoll(id) {
+            if (!currentUser.isAdmin) { alert('Nur der Admin darf Protokolleinträge löschen.'); return; }
+            const p = protokollDaten.find(x => x.id === id);
+            const dateien = (p && p.belege) || [];
+            if (!confirm(dateien.length
+                ? `Protokolleintrag wirklich löschen?\n\nDabei werden auch ${dateien.length} Foto(s)/Datei(en) endgültig gelöscht.`
+                : 'Protokolleintrag wirklich löschen?')) return;
+            const { data: geloescht, error } = await supabaseClient.from('protokoll').delete().eq('id', id).select();
+            if (error) { alert('Fehler beim Löschen: ' + error.message); return; }
+            if (!geloescht || !geloescht.length) { alert('Der Eintrag wurde nicht gelöscht – keine Berechtigung.'); return; }
+            if (dateien.length && !(await dateienLoeschen(dateien))) alert(HINWEIS_DATEIEN);
+            if (document.getElementById('edit-id-protokoll').value === id) cancelEdit('protokoll');
+            loadProtokoll();
+        }
+
+        document.getElementById('protokoll-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id-protokoll').value;
+            const payload = {
+                datum: document.getElementById('p-datum').value,
+                bearbeiter: document.getElementById('p-bearbeiter').value,
+                thema: document.getElementById('p-thema').value.trim() || null,
+                text: document.getElementById('p-text').value
+            };
+            if (id) payload.updated_at = new Date().toISOString();
+            else payload.user_id = currentUser.id;
+
+            const btn = document.getElementById('btn-save-protokoll');
+            btn.disabled = true; btn.innerText = 'Speichere …';
+            try {
+                const fe = await fotosSpeichern('p', 'protokoll');
+                payload.belege = fe.belege;
+                const res = id
+                    ? await supabaseClient.from('protokoll').update(payload).eq('id', id).select()
+                    : await supabaseClient.from('protokoll').insert([payload]).select();
+                let fehler = res.error;
+                if (!fehler && (!res.data || !res.data.length)) fehler = { message: 'Keine Berechtigung (nur Ersteller oder Admin dürfen ändern).' };
+                await fotosAbschliessen(fe, fehler);
+                if (fehler) { alert('Fehler beim Speichern: ' + fehler.message); return; }
+                alert(id ? 'Protokolleintrag aktualisiert!' : 'Protokolleintrag gespeichert!');
+                cancelEdit('protokoll');
+                loadProtokoll();
+            } finally {
+                btn.disabled = false; btn.innerText = 'Speichern';
+            }
+        };
 
         // ==========================================
         // --- LOGIK FÜR REINIGUNG & GUTHABEN-BILANZ ---
