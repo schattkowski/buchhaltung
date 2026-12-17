@@ -1531,8 +1531,7 @@
 
             const S = fam.Schattkowski, R = fam.Ratzlaff;
             const ausgleich = r2(((S.k - R.k) + (S.l - R.l) - (S.e - R.e)) / 2);
-            const gewinnAnteil = r2(((S.e + R.e) - (S.k + R.k)) / 2);
-            return { fam, gem, unbekannt, ausgleich, gewinnAnteil };
+            return { fam, gem, unbekannt, ausgleich };
         }
 
         function ausgleichText(betrag) {
@@ -1600,7 +1599,7 @@
         }
 
         function renderSettlementHtml(calc, kData, eData, ctx) {
-            const { fam, gem, unbekannt, ausgleich, gewinnAnteil } = calc;
+            const { fam, gem, unbekannt, ausgleich } = calc;
             const S = fam.Schattkowski, R = fam.Ratzlaff;
             const anzahl = kData.length + eData.length;
             const nLein = kData.filter(istEinlage).length;
@@ -1625,7 +1624,6 @@
             h += `<div class="p-5 mb-6 rounded-lg border-2 border-${farbe}-300 bg-${farbe}-50 text-center">
                     <p class="text-xs uppercase font-bold text-${farbe}-600">Ergebnis Familienausgleich</p>
                     <p class="text-2xl md:text-3xl font-black text-${farbe}-900 mt-1">${escHtml(ausgleichText(ausgleich))}</p>
-                    <p class="text-xs text-gray-600 mt-2">Danach hat jede Familie ihren 50 %-Anteil am Ergebnis: <strong>${eur(gewinnAnteil)}</strong></p>
                   </div>`;
 
             // Familien-Tabelle
